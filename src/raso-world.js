@@ -318,6 +318,36 @@ export function makeWorld(scene,data,elevation) {
     const surface=priorityStreets.has(streetKey(s.name))?pedestrianPaving:drivable;
     layer([point(a,-half,-.26),point(b,-half,.26),point(b,half,.26),point(a,half,-.26)],surface,-.045);
   }
+  const riverMaterial=new T.MeshStandardMaterial({color:'#3e8798',roughness:.27,metalness:.06});
+  const riverSegments=[];
+  for(const water of data.waterways||[])for(let i=1;i<water.points.length;i++){
+    const a=water.points[i-1],b=water.points[i],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+    if(length<.1)continue;
+    const half=(water.width||24)/2,nx=-dz/length*half,nz=dx/length*half;
+    layer([[a[0]+nx,a[1]+nz],[b[0]+nx,b[1]+nz],[b[0]-nx,b[1]-nz],[a[0]-nx,a[1]-nz]],
+      riverMaterial,.055,(x,z)=>grade(x,z)+.055);
+    riverSegments.push({a,b,half});
+  }
+  const inRiver=(x,z)=>riverSegments.some(({a,b,half})=>dist(x,z,a,b)<half+1.5);
+  const onBridge=(x,z)=>roads.some(s=>s.bridge&&near(s,x,z,3.2));
+  // Place a low stone deck and parapets only where a mapped bridge crosses
+  // the Cidacos; the road itself remains at the surveyed IGN grade.
+  for(const bridge of roads.filter(s=>s.bridge)){
+    let best=null;
+    for(let i=1;i<bridge.points.length;i++)for(const river of riverSegments){
+      for(const p of [river.a,river.b]){
+        const a=bridge.points[i-1],b=bridge.points[i],dx=b[0]-a[0],dz=b[1]-a[1];
+        const t=T.MathUtils.clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz||1),0,1);
+        const q=[a[0]+dx*t,a[1]+dz*t],d=Math.hypot(q[0]-p[0],q[1]-p[1]);
+        if(!best||d<best.distance)best={distance:d,point:q,dx,dz};
+      }
+    }
+    if(!best||best.distance>30)continue;
+    const [x,z]=best.point,length=27,width=bridge.width||6.4;
+    const deck=new T.Group();deck.position.set(x,grade(x,z),z);deck.rotation.y=Math.atan2(best.dx,best.dz);world.add(deck);
+    block(deck,0,-.08,0,width+1,.32,length,'#817c72');
+    for(const side of [-1,1])block(deck,side*(width/2+.34),.75,0,.22,1.5,length-.7,'#8e877b');
+  }
   for(const area of data.areas||[])if(area.ring?.length>=4)layer([area.ring],greenSurface,-.06);
   const paving=stone('#a2a19e','#807c76',6,6,3.4);
   layer(plaza,paving,.008);
@@ -404,12 +434,10 @@ export function makeWorld(scene,data,elevation) {
     for(const offset of [-.78,-.39,0,.39,.78])furnitureCollisions.push([x+Math.cos(.42)*offset,z-Math.sin(.42)*offset,.33]);
   }
   route=addRoute(world,data,roads,buildingAt,tools,glorieta,hall);
-  const drivingKinds=new Set(['primary','secondary','tertiary','residential','living_street','service','unclassified']);
-  // Give the wheels a little shoulder beyond the road surface so low curbs do
-  // not stop the car. Buildings and solid props remain collision blockers.
-  const isRoad=(x,z)=>roads.some(s=>(!s.id.startsWith('osm-ext:')||drivingKinds.has(s.kind))&&near(s,x,z,s.id==='146233005'?2.2:s.id==='50220099'?3.1:s.id==='4498152'?1.6:s.id.startsWith('osm-ext:')?2.25:1.75));
+  // Let the car explore all open terrain inside the mapped city bounds. Keep
+  // solid buildings/props blocking, and treat the Cidacos as non-drivable.
   const [minX,maxX,minZ,maxZ]=data.bounds||[-327,69,-252,75];
-  const canDrive=(x,z)=>x>minX&&x<maxX&&z>minZ&&z<maxZ&&isRoad(x,z)&&!blocks(x,z);
+  const canDrive=(x,z)=>x>minX&&x<maxX&&z>minZ&&z<maxZ&&!blocks(x,z)&&(!inRiver(x,z)||onBridge(x,z));
   terrain.finish(world);
   batchBoxes(world);
   function streamBuildings(x,z,budget=1){
