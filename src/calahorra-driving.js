@@ -35,19 +35,27 @@ export function createDriving({car,grade,canDrive}){
     turn=damp(turn,clamp(-steer,-1,1)*.52,10,dt);
     const push=clamp(throttle,-1,1);
     const opposing=(push<0&&speed>.20)||(push>0&&speed<-.20);
-    const acceleration=opposing?9.5:push<0?2.45:3.9;
+    const acceleration=opposing?11:push<0?3.2:5.4;
     if(brake||Math.abs(push)<.04)speed=damp(speed,0,brake?12:2.1,dt);
-    else speed=clamp(speed+push*acceleration*dt,-3.3,12.3);
-    const limit=1/(1+Math.abs(speed)*.115);
-    const nextYaw=heading+speed*Math.tan(turn*limit)/2.23*dt;
-    const step=speed*dt,nx=ax+Math.sin((heading+nextYaw)*.5)*step,nz=az+Math.cos((heading+nextYaw)*.5)*step;
+    else speed=clamp(speed+push*acceleration*dt,-4.5,18);
     const legal=(x,z,h)=>carFootprint.every(([u,v])=>canDrive(...localPoint(x,z,h,u,v)));
+    // Break fast movement into short swept steps. This prevents the footprint
+    // jumping across narrow road edges and removes the speed spikes at corners.
+    const steps=Math.max(1,Math.ceil(Math.abs(speed*dt)/.24));
+    const subDt=dt/steps;
     let distance=0;
-    if(legal(nx,nz,nextYaw)){
+    for(let i=0;i<steps;i++){
+      const limit=1/(1+Math.abs(speed)*.085);
+      const nextYaw=heading+speed*Math.tan(turn*limit)/2.23*subDt;
+      const step=speed*subDt;
+      const nx=ax+Math.sin((heading+nextYaw)*.5)*step;
+      const nz=az+Math.cos((heading+nextYaw)*.5)*step;
+      if(!legal(nx,nz,nextYaw)){
+        speed=damp(speed,0,10,subDt);
+        break;
+      }
       ax=nx;az=nz;heading=nextYaw;
-      distance=step;
-    }else{
-      speed=0;
+      distance+=step;
     }
     const front=grade(...localPoint(ax,az,heading,0,1.11)),rear=grade(...localPoint(ax,az,heading,0,-1.12));
     const left=grade(...localPoint(ax,az,heading,-.72,0)),right=grade(...localPoint(ax,az,heading,.72,0));

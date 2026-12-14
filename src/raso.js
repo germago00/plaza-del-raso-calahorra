@@ -60,7 +60,7 @@ function contactShadow(scene){
 
 async function initialise() {
   async function load(name, message){
-    const response=await fetch('./data/'+name+'.json?v=calahorra-urbana-1');
+    const response=await fetch('./data/'+name+'.json?v=calahorra-urbana-2');
     if(!response.ok)throw new Error(message);
     return response.json();
   }

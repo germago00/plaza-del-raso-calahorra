@@ -400,7 +400,9 @@ export function makeWorld(scene,data,elevation) {
   }
   route=addRoute(world,data,roads,buildingAt,tools,glorieta,hall);
   const drivingKinds=new Set(['primary','secondary','tertiary','residential','living_street','service','unclassified']);
-  const isRoad=(x,z)=>roads.some(s=>(!s.id.startsWith('osm-ext:')||drivingKinds.has(s.kind))&&near(s,x,z,s.id==='146233005'?1.02:s.id==='50220099'?2.15:s.id==='4498152'?.23:s.id.startsWith('osm-ext:')?Math.max(.5,s.width*.28):.15));
+  // Give the wheels a little shoulder beyond the road surface so low curbs do
+  // not stop the car. Buildings and solid props remain collision blockers.
+  const isRoad=(x,z)=>roads.some(s=>(!s.id.startsWith('osm-ext:')||drivingKinds.has(s.kind))&&near(s,x,z,s.id==='146233005'?2.2:s.id==='50220099'?3.1:s.id==='4498152'?1.6:s.id.startsWith('osm-ext:')?2.25:1.75));
   const [minX,maxX,minZ,maxZ]=data.bounds||[-327,69,-252,75];
   const canDrive=(x,z)=>x>minX&&x<maxX&&z>minZ&&z<maxZ&&isRoad(x,z)&&!blocks(x,z);
   terrain.finish(world);
