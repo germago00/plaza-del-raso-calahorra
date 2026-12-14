@@ -4,33 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#e9e2d3">
-<title>El Raso · Calahorra a escala</title>
+<title>Del Ayuntamiento al Raso · Calahorra</title>
 <link rel="stylesheet" href="./raso.css">
-<script type="module" src="./game.js"></script>
+<script type="module" src="./game.js?v=calahorra-ruta-1"></script>
 </head>
 <body>
-<canvas id="scene" aria-label="Paseo en tercera persona por la Plaza del Raso"></canvas>
-<header><div class="brand"><strong>El Raso</strong><small>CALAHORRA · RECONSTRUCCIÓN 3D</small></div>
+<canvas id="scene" aria-label="Paseo en tercera persona por el centro de Calahorra"></canvas>
+<header><div class="brand"><strong>Calahorra</strong><small>CALAHORRA · RECONSTRUCCIÓN 3D</small></div>
 <nav><button id="mapButton">Mapa</button><button id="photosButton">Fotos y fuentes</button><a href="../">Maqueta anterior ↗</a></nav></header>
-<output id="place">Plaza del Raso</output>
+<output id="place">Ayuntamiento</output>
 <button id="miniButton" aria-label="Abrir el mapa"><canvas id="mini" width="184" height="184"></canvas><span>N ↑</span></button>
 <div class="desktopHint">WASD · Arrastra para mirar · Rueda para acercar · M para mapa</div>
 <div id="joystick" aria-label="Control táctil de movimiento"><i></i></div>
 <dialog id="welcome" open>
 <p class="eyebrow">CASCO HISTÓRICO DE CALAHORRA</p>
-<h1>La plaza del Raso</h1>
-<p>Recorre la plaza, cruza sus bocacalles y compara Santiago y la Plaza de Abastos con las fotos originales.</p>
+<h1>Del Ayuntamiento al Raso</h1>
+<p>Cruza la Glorieta de Quintiliano y sigue por Mártires y calle Grande hasta El Raso. Abre el mapa para elegir un punto del paseo.</p>
 <button id="start" autofocus disabled>Preparando el paseo…</button>
 <p id="loadError" role="status"></p>
 </dialog>
 <dialog id="mapDialog"><form method="dialog"><button class="close" aria-label="Cerrar mapa">×</button></form>
-<h2>Calles del Raso</h2><canvas id="map" width="660" height="540" aria-label="Mapa de calles y edificios"></canvas><p id="selection" aria-live="polite">Pulsa sobre una huella para ver su referencia catastral.</p>
+<h2>Del Ayuntamiento al Raso</h2><canvas id="map" width="660" height="540" aria-label="Mapa de calles y edificios"></canvas><p id="selection" aria-live="polite">Pulsa sobre una huella para ver su referencia catastral.</p>
 <div class="visits" id="visits"></div>
 <small>Huellas · Dirección General del Catastro. Calles · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</small>
 </dialog>
 <dialog id="photosDialog"><form method="dialog"><button class="close" aria-label="Cerrar fotos">×</button></form>
 <h2>Fotos y fuentes</h2>
 <div class="gallery">
+<figure><img src="./photos/quintiliano.jpg" loading="lazy" alt="Fuente y estatua de Quintiliano frente a los arcos del Ayuntamiento"><figcaption>Glorieta · estanque, flores y Casa Consistorial. <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Glorieta_Quintiliano_1.jpg">Ficha original</a> <button data-view="glorieta">Ver en 3D</button></figcaption></figure>
+<figure><figcaption>Calle Grande · sección de la calle, soportales y adoquinado. <a href="https://calahorra.es/wp-content/uploads/PMUS.pdf#page=253">Foto y medidas municipales</a> <button data-view="grande">Ver en 3D</button></figcaption></figure>
 <figure><img src="./photos/raso.jpg" loading="lazy" alt="Vista general de la Plaza del Raso"><figcaption>La plaza · bandas del pavimento, balcones y luminarias. <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Plaza_el_Raso_1.jpg">Ficha original</a> <button data-view="plaza">Ver en 3D</button></figcaption></figure>
 <figure><img src="./photos/santiago.jpg" loading="lazy" alt="Portada de cinco arcos de Santiago y su campanario"><figcaption>Santiago · cinco arcos, frontón con reloj y campanario de cúpula. <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Santiago_01.JPG">Ficha original</a> <button data-view="santiago">Ver en 3D</button></figcaption></figure>
 <figure><img src="./photos/abastos.jpg" loading="lazy" alt="Fachadas de ladrillo del mercado y sus arcos"><figcaption>Abastos · dos alas de ladrillo, filas de arcos, escaleras y rampa. <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Plaza_de_Abastos_1.jpg">Ficha original</a> <button data-view="abastos">Ver en 3D</button></figcaption></figure>

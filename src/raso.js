@@ -5,6 +5,9 @@ const $=id=>document.getElementById(id);
 const canvas=$('scene');
 const coarse=matchMedia('(pointer:coarse)').matches;
 const views={
+  ayuntamiento:{label:'Ayuntamiento',at:[-305,-208],toward:[-312,-220]},
+  glorieta:{label:'Glorieta',at:[-269,-203],toward:[-295,-201]},
+  grande:{label:'Calle Grande',at:[-102,-59],toward:[-31,-12]},
   plaza:{label:'Plaza',at:[-17,5],toward:[29,-2]},
   santiago:{label:'Santiago',at:[8,2],toward:[30,-2]},
   abastos:{label:'Abastos',at:[-30,18],toward:[-39,27]},
@@ -37,7 +40,7 @@ function player(scene) {
 }
 
 async function initialise() {
-  const result=await fetch('./data/raso.json');
+  const result=await fetch('./data/calahorra.json?v=2');
   if(!result.ok)throw new Error('No se pudo cargar el plano.');
   const mapData=await result.json();
   const renderer=new T.WebGLRenderer({canvas,antialias:!coarse,powerPreference:'high-performance'});
@@ -53,7 +56,7 @@ async function initialise() {
   Object.assign(sun.shadow.camera,{left:-67,right:67,top:61,bottom:-61,near:1,far:170});
   sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.05;sun.shadow.bias=-.0002;scene.add(sun);
   const world=makeWorld(scene,mapData);
-  renderer.shadowMap.needsUpdate=true;
+  scene.add(sun.target);
   const camera=new T.PerspectiveCamera(57,1,.12,230);
   const avatar=player(scene);
   const position=new T.Vector3(),focus=new T.Vector3(),desired=new T.Vector3();
@@ -71,14 +74,14 @@ async function initialise() {
     yaw=Math.atan2(view.toward[0]-position.x,view.toward[1]-position.z);
     avatar.root.rotation.y=yaw;tilt=.25;snap=true;
   }
-  visit(views.plaza);resize();addEventListener('resize',resize);
+  visit(views.ayuntamiento);resize();addEventListener('resize',resize);
 
   function pass(x,z){
-    if(Math.hypot(x,z)>82 || !world.walkable(x,z))return false;
+    if(x < -326 || x > 78 || z < -254 || z > 82 || !world.walkable(x,z))return false;
     return [[0,0],[.26,0],[-.26,0],[0,.26],[0,-.26]].every(([dx,dz])=>!world.blocks(x+dx,z+dz));
   }
 
-  const mapBox={centre:[0,0],scale:3.85};
+  const mapBox={centre:[-134,-98],scale:1.55};
   function coordinate(target,x,z,view){
     return [target.width/2+(x-view.centre[0])*view.scale,target.height/2+(z-view.centre[1])*view.scale];
   }
@@ -93,6 +96,12 @@ async function initialise() {
     for(const s of world.roads){
       c.beginPath();path(s.points);c.strokeStyle='#fcf8ee';c.lineWidth=s.width*view.scale;c.stroke();
     }
+    c.beginPath();path(world.island);c.fillStyle='#a5af85';c.fill();
+    if(labels){
+      for(const s of world.routeRoads){
+        c.beginPath();path(s.points);c.strokeStyle='#ad7452';c.lineWidth=2.8;c.stroke();
+      }
+    }
     for(const b of mapData.buildings)for(const rings of b.polygons){
       c.beginPath();for(const ring of rings){path(ring);c.closePath();}
       c.fillStyle=b===chosen?'#ae6242':b.ref==='5840028WM8854S'||b.ref==='5539343WM8853N'?'#9e7d5d':'#bcb09d';
@@ -105,6 +114,10 @@ async function initialise() {
         const p=sorted.find(p=>Math.hypot(...p)>35&&Math.hypot(...p)<79)||sorted[0];
         const [x,z]=coordinate(target,...p,view);
         c.strokeText(s.name,x+3,z-3);c.fillText(s.name,x+3,z-3);
+      }
+      for(const [text,x,z] of [['Ayuntamiento',-320,-230],['Glorieta de Quintiliano',-307,-186],['Calle Mártires',-234,-153],['Calle Grande',-105,-44],['El Raso',0,1]]){
+        const [u,v]=coordinate(target,x,z,view);
+        c.strokeText(text,u,v);c.fillText(text,u,v);
       }
       c.fillText('N ↑',target.width-39,23);
     }
@@ -121,10 +134,10 @@ async function initialise() {
     const r=map.getBoundingClientRect();
     const x=(e.clientX-r.left)/r.width*map.width,z=(e.clientY-r.top)/r.height*map.height;
     chosen=mapData.buildings.find(b=>b.polygons.some(([ring,...holes])=>{
-      const a=(x-map.width/2)/mapBox.scale,d=(z-map.height/2)/mapBox.scale;
+      const a=(x-map.width/2)/mapBox.scale+mapBox.centre[0],d=(z-map.height/2)/mapBox.scale+mapBox.centre[1];
       return inside(a,d,ring)&&!holes.some(h=>inside(a,d,h));
     }));
-    $('selection').textContent=chosen?'Referencia base · '+chosen.ref:'Pulsa sobre una huella para ver su referencia catastral.';
+    $('selection').textContent=chosen?(chosen.ref.startsWith('osm:')?'Huella OpenStreetMap · '+chosen.ref.slice(4):'Referencia catastral · '+chosen.ref):'Pulsa sobre una huella para ver su referencia catastral.';
     paintMap(map,mapBox,true);
   });
   for(const view of Object.values(views)){
@@ -163,6 +176,7 @@ async function initialise() {
   pad.onpointermove=e=>{if(thumb===e.pointerId)moveStick(e);};
   pad.onlostpointercapture=()=>{thumb=null;stick.set(0,0);pad.firstElementChild.style.transform='';};
 
+  const shadowAnchor=new T.Vector2(Infinity,Infinity);
   let last=performance.now();
   renderer.setAnimationLoop(time=>{
     const dt=Math.min(.04,(time-last)/1000);last=time;
@@ -198,6 +212,12 @@ async function initialise() {
     if(time-lastMap>180){
       lastMap=time;$('place').textContent=world.streetAt(position.x,position.z);
       paintMap($('mini'),{centre:[position.x,position.z],scale:2.55},false);
+    }
+    if(!coarse&&Math.hypot(shadowAnchor.x-position.x,shadowAnchor.y-position.z)>25){
+      shadowAnchor.set(position.x,position.z);
+      sun.target.position.copy(position);
+      sun.position.set(position.x-49,68,position.z-31);
+      renderer.shadowMap.needsUpdate=true;
     }
     renderer.render(scene,camera);
   });

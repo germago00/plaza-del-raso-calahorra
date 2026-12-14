@@ -3,7 +3,20 @@
 <title>Fuentes de la reconstrucción · El Raso</title>
 <style>body{margin:2rem auto;padding:0 1.15rem;max-width:760px;background:#f6f0e2;color:#27281f;font:16px/1.58 system-ui}a{color:#315d4d}h1,h2{font-family:Georgia,serif;line-height:1.13}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #c7bca9;padding:.5rem;text-align:left;vertical-align:top}code{overflow-wrap:anywhere}</style>
 <a href="./">Volver a la reconstrucción</a> · <a href="../">Abrir la maqueta original</a>
-<h1>Cómo se reconstruyó El Raso</h1>
+<h1>Del Ayuntamiento al Raso</h1>
+<p>La ampliación enlaza la Casa Consistorial y la Glorieta de Quintiliano con El Raso por Mártires y Grande. El mapa reúne 253 edificios, 249 de Catastro y cuatro huellas complementarias de OpenStreetMap. El Ayuntamiento corresponde a la referencia <code>5442701WM8854S</code> por coincidencia espacial.</p>
+<h2>Fuentes de la ampliación</h2>
+<ul>
+<li><a href="https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&amp;version=2.0.0&amp;request=GetFeature&amp;typeNames=BU.BUILDING&amp;bbox=42.3007,-1.9676,42.3045,-1.9601&amp;srsName=EPSG::4258">Catastro INSPIRE · recorte de edificios del corredor</a>.</li>
+<li><a href="https://api.openstreetmap.org/api/0.6/map?bbox=-1.9676,42.3007,-1.9601,42.3045">OpenStreetMap · extracto ampliado</a>. Ejes de los dos segmentos de la rotonda, Mártires y Grande, contorno del estanque y del paseo del Mercadal.</li>
+<li><a href="https://calahorra.es/wp-content/uploads/PMUS.pdf#page=253">Plan municipal de movilidad · foto y secciones de calle Grande</a>. El cruce del Sol separa el primer tramo con aceras del tramo a ras hacia El Raso. Los dibujos reproducen la distinción de texturas en suelo y la presencia de arcos.</li>
+<li><a href="https://calahorra.es/calahorra-cambia-su-manto-floral-con-casi-3-000-nuevas-unidades-de-planta-de-otono/">Jardinería de Calahorra</a> y <a href="https://calahorra.es/category/urbanismo/page/10/">mantenimiento municipal</a>. Referencia para las macetas esféricas, los parterres y los bancos de madera.</li>
+<li><a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Glorieta_Quintiliano_1.jpg">Glorieta y Ayuntamiento</a>, foto de 2018 de Zarateman (CC0). Referencia de la fuente, pedestal, jardín, cinco arcos, balcón y dos relojes.</li>
+<li><a href="https://calahorra.es/lugar/calles-martires-y-grande/">Calles Mártires y Grande · Ayuntamiento de Calahorra</a>. Referencia fotográfica y urbana complementaria.</li>
+<li><a href="./data/calahorra.json" download>Descargar la cartografía adaptada de la ampliación</a>. Coordenadas locales en metros aproximados con el mismo origen que El Raso.</li>
+</ul>
+<p>Los bancos, maceteros y árboles tienen posiciones estimadas. Los huecos bajo los soportales son un tratamiento de fachada. Las alturas y pendientes reales quedan por levantar.</p>
+<h2>Primera reconstrucción de El Raso</h2>
 <p>Segunda maqueta, hecha desde cero con Sol 6.2. Ambas se pueden recorrer en el navegador.</p>
 <table><thead><tr><th>Elemento</th><th>Maqueta original</th><th>Reconstrucción</th></tr></thead><tbody>
 <tr><th>Plano</th><td>Plaza rectangular y salidas esquemáticas.</td><td>Contorno de la plaza y ejes de calle de OpenStreetMap. Edificios extruidos a partir de huellas de Catastro.</td></tr>
@@ -16,7 +29,7 @@
 <li>141 edificios de la Dirección General del Catastro, servicio INSPIRE WFS de Edificios (BU). Recorte consultado el 14 de diciembre de 2026. BBOX sur, oeste, norte, este <code>42.30083,-1.96207,42.30224,-1.96029</code>. CRS de origen ETRS89 (EPSG:4258). <a href="https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&amp;version=2.0.0&amp;request=GetFeature&amp;typeNames=BU.BUILDING&amp;bbox=42.30083,-1.96207,42.30224,-1.96029&amp;srsName=EPSG::4258">Consulta original</a>.</li>
 <li>Huellas destacadas en el mapa. Santiago <code>5840028WM8854S</code> y conjunto de Abastos <code>5539343WM8853N</code>, identificados por su correspondencia espacial con la cartografía. Las demás referencias están disponibles al pulsar un edificio en el mapa.</li>
 <li>© OpenStreetMap contributors, ODbL 1.0. Polígono de la plaza <a href="https://www.openstreetmap.org/way/22977517">22977517</a>. Ejes de las salidas principales por Grande, Coliceo, Toriles, Ángel Oliván, Santiago y Mayor, y conexión a Casa Santa. <a href="https://api.openstreetmap.org/api/0.6/map?bbox=-1.96207,42.30083,-1.96029,42.30224">Extracto original OSM</a>.</li>
-<li><a href="./data/raso.json" download>Descargar datos usados por la escena</a>. El JSON usa metros aproximados desde 42.30153, −1.96119 (este y sur positivos) y conserva las referencias y los identificadores de origen.</li>
+<li><a href="./data/raso.json" download>Descargar el recorte original de El Raso</a>. El JSON usa metros aproximados desde 42.30153, −1.96119 (este y sur positivos) y conserva las referencias y los identificadores de origen.</li>
 </ul>
 <h2>Fotografías</h2>
 <ul>

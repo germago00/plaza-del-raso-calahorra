@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {addRoute} from './calahorra-route.js';
 
 const box = new T.BoxGeometry(1,1,1);
 const sphere = new T.IcosahedronGeometry(1,2);
@@ -204,14 +205,28 @@ export function makeWorld(scene,data) {
   const plaza=data.streets.find(s=>s.id==='22977517').points;
   const roads=data.streets.filter(s=>!s.area).map(s=>({...s,width:s.kind==='tertiary'?7:s.kind==='pedestrian'?3.5:5.4}));
   const allPolygons=data.buildings.flatMap(b=>b.polygons);
-  const blocks=(x,z)=>allPolygons.some(([r,...holes])=>inside(x,z,r)&&!holes.some(h=>inside(x,z,h)));
+  const tiles=new Map(), tileSize=20;
+  for(const polygon of allPolygons){
+    const ring=polygon[0];
+    const tilesAt=(i)=>ring.map(p=>Math.floor(p[i]/tileSize));
+    const a=tilesAt(0),b=tilesAt(1);
+    for(let x=Math.min(...a);x<=Math.max(...a);x++)for(let z=Math.min(...b);z<=Math.max(...b);z++){
+      const key=x+','+z;
+      if(!tiles.has(key))tiles.set(key,[]);
+      tiles.get(key).push(polygon);
+    }
+  }
+  const buildingAt=(x,z)=>(tiles.get(Math.floor(x/tileSize)+','+Math.floor(z/tileSize))||[]).some(([r,...holes])=>inside(x,z,r)&&!holes.some(h=>inside(x,z,h)));
   const dist=(x,z,a,b)=>{
     const dx=b[0]-a[0],dz=b[1]-a[1],u=T.MathUtils.clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);
     return Math.hypot(x-a[0]-u*dx,z-a[1]-u*dz);
   };
   const near=(s,x,z,margin)=>s.points.some((b,i)=>i&&dist(x,z,s.points[i-1],b)<s.width/2+margin);
-  const walkable=(x,z)=>inside(x,z,plaza)||roads.some(s=>near(s,x,z,1.6))||(x<-27&&x>-43&&z>7&&z<32);
-  block(world,0,-.35,0,450,.6,450,'#8e8272');
+  let route;
+  const blocks=(x,z)=>buildingAt(x,z)||(route&&(inside(x,z,route.island)||
+    route.props.some(([a,b,r])=>(x-a)**2+(z-b)**2<r*r)))||false;
+  const walkable=(x,z)=>inside(x,z,plaza)||inside(x,z,data.route.mercadal)||roads.some(s=>near(s,x,z,s.id==='146233005'||s.id==='4498152'?3.8:2.4))||(x<-27&&x>-43&&z>7&&z<32);
+  block(world,-130,-.35,-120,680,.6,720,'#8e8272');
   for(const s of roads)for(let i=1;i<s.points.length;i++){
     const a=s.points[i-1],b=s.points[i],dx=b[0]-a[0],dz=b[1]-a[1];
     block(world,(a[0]+b[0])/2,-.067,(a[1]+b[1])/2,Math.hypot(dx,dz)+.15,.05,s.width,'#696860',Math.atan2(-dz,dx));
@@ -227,10 +242,10 @@ export function makeWorld(scene,data) {
   }
   const brick=stone('#a66a47','#9c795d',8,16,2.4),ashlar=stone('#af9069','#91785a',5,9,3.6);
   data.buildings.forEach((b,index)=>{
-    const landmark=b.ref==='5840028WM8854S'?'church':b.ref==='5539343WM8853N'?'market':'';
-    const height=landmark==='church'?11.8:landmark==='market'?7.05:(b.floors||3+(index%4===0?1:index%7===0?-1:0))*2.94+.5;
+    const landmark=b.landmark|| (b.ref==='5840028WM8854S'?'church':b.ref==='5539343WM8853N'?'market':'');
+    const height=landmark==='hall'?8.1:landmark==='church'?11.8:landmark==='market'?7.05:(b.floors||3+(index%4===0?1:index%7===0?-1:0))*2.94+.5;
     for(const rings of b.polygons){
-      polygon(world,rings,height,landmark==='church'?ashlar:landmark==='market'?brick:paint[index%paint.length],index%3?'#875942':'#9e674a');
+      polygon(world,rings,height,landmark==='church'?ashlar:(landmark==='market'||landmark==='hall')?brick:paint[index%paint.length],index%3?'#875942':'#9e674a');
       if(!landmark)homes(world,rings[0],height,index,walkable);
     }
   });
@@ -260,6 +275,11 @@ export function makeWorld(scene,data) {
     block(world,x,.27,z,2.45,.54,.69,'#d0c3ac');
     block(world,x,.555,z,2.26,.075,.53,'#754e3c');
   }
+  route=addRoute(world,data,roads,buildingAt,{block,stone,material,facade,arch,shape});
   batchBoxes(world);
-  return {plaza,roads,walkable,blocks,streetAt:(x,z)=>inside(x,z,plaza)?'Plaza del Raso':roads.find(s=>s.name&&near(s,x,z,2.8))?.name||'Casco histórico'};
+  return {plaza,roads,walkable,blocks,routeRoads:route.routeRoads,island:route.island,
+    streetAt:(x,z)=>inside(x,z,plaza)?'Plaza del Raso':
+      Math.hypot(x+292,z+199)<31?'Glorieta de Quintiliano':
+      roads.find(s=>s.name&&near(s,x,z,3.8))?.name||'Casco histórico'};
+
 }
