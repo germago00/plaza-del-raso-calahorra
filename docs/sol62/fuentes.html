@@ -6,7 +6,7 @@
 <h1>Del Ayuntamiento al Raso</h1>
 <p>La ampliación enlaza la Casa Consistorial y la Glorieta de Quintiliano con El Raso por Mártires y Grande. El mapa reúne 253 edificios, 249 de Catastro y cuatro huellas complementarias de OpenStreetMap. El Ayuntamiento corresponde a la referencia <code>5442701WM8854S</code> por coincidencia espacial.</p>
 <h2>Relieve y fachadas</h2>
-<p>El terreno se apoya en el MDT05 del IGN/PNOA. El raster se descargó por WCS, se convirtió a coordenadas locales y se suavizó para eliminar los saltos de las cotas enteras. La misma superficie ajusta calles, edificios, mobiliario, cámara y personaje. Las cotas del mapa son aproximadas.</p>
+<p>El terreno se apoya en el MDT05 del IGN/PNOA. El raster se descargó por WCS, se convirtió a coordenadas locales y se suavizó para eliminar los saltos de las cotas enteras. El suelo de las aceras añade bordillos y rebajes a la rejilla. El personaje y la cámara usan esa cota durante el paseo. Las cotas del mapa son aproximadas.</p>
 <table><thead><tr><th>Punto del recorrido</th><th>Cota aproximada</th></tr></thead><tbody>
 <tr><td>Ayuntamiento y glorieta</td><td>345 m</td></tr>
 <tr><td>Cruce de Cavas</td><td>352 m</td></tr>
@@ -20,6 +20,14 @@
 <li>Casa de la Baronesa, Grande 11, ref. <code>5640602WM8854S</code>. Columnas de arenisca, puerta de madera y balcón de hierro. <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Casa_de_la_Baronesa_de_Benasque_3.jpg">Fotografía CC0 de Zarateman</a>.</li>
 </ul>
 <p>Las referencias de los tres edificios se cotejaron por dirección con el servicio público del Catastro. La rejilla no mide peldaños, bordillos ni umbrales individuales. Los soportales y el Pasaje Díaz se representan desde la calle. El acceso a Google Maps quedó bloqueado y las observaciones de esta ampliación proceden de las fuentes enlazadas.</p>
+<h2>Edición del paseo</h2>
+<p>Se cruzaron las huellas existentes con tres recortes de BuildingPart del Catastro. En 241 edificios se usa el número de plantas del grupo de partes con más superficie. La altura en metros se estima a partir de ese número. Los hitos con reconstrucción propia conservan sus proporciones dibujadas a partir de las fotos.</p>
+<ul>
+<li><a href="https://www.catastro.hacienda.gob.es/webinspire/">Catastro · cartografía INSPIRE</a>. Consultas BuildingPart: <a href="https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&amp;version=2.0.0&amp;request=GetFeature&amp;typeNames=BU.BuildingPart&amp;srsName=EPSG::4258&amp;bbox=42.3027,-1.9661,42.3041,-1.9641">Glorieta</a>, <a href="https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&amp;version=2.0.0&amp;request=GetFeature&amp;typeNames=BU.BuildingPart&amp;srsName=EPSG::4258&amp;bbox=42.3019,-1.96425,42.3033,-1.96255">Mártires y Cavas</a> y <a href="https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&amp;version=2.0.0&amp;request=GetFeature&amp;typeNames=BU.BuildingPart&amp;srsName=EPSG::4258&amp;bbox=42.3007,-1.9627,42.3026,-1.9601">Grande y El Raso</a>.</li>
+<li>Grande mantiene un tramo con bordillo hasta Sol y otro a ras hasta El Raso. En Cavas hay bandas de aparcamiento a ambos lados. Los anchos se basan en el <a href="https://calahorra.es/wp-content/uploads/PMUS.pdf#page=253">plan municipal de movilidad</a>.</li>
+<li>Las líneas claras del suelo, los bancos de piedra con asiento de madera y los acabados de los edificios de El Raso se interpretan a partir de la <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Plaza_el_Raso_1.jpg">vista de la plaza publicada en 2018</a>. Las alturas y los balcones de los bloques de Quintiliano se cotejaron con la <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Glorieta_Quintiliano_1.jpg">foto de la glorieta</a>.</li>
+<li>Personajes y movimientos reutilizados de Ventrosa. Las mallas y sus texturas derivan de MakeHuman (CC0) mediante Ara 3D Gen. Los movimientos se adaptaron al esqueleto del visitante a partir del ejemplo Soldier de Three.js (Mixamo). <a href="./assets/visitors/LICENSE.txt">Créditos de las mallas</a> · <a href="./licencias/ara3dgen-MIT.txt">Aviso de Ara 3D Gen</a> · <a href="https://threejs.org/examples/webgl_animation_skinning_blending.html">Ejemplo de Three.js</a> · <a href="https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html">Condiciones de Adobe</a>.</li>
+</ul>
 <h2>Fuentes de la ampliación</h2>
 <ul>
 <li><a href="https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&amp;version=2.0.0&amp;request=GetFeature&amp;typeNames=BU.BUILDING&amp;bbox=42.3007,-1.9676,42.3045,-1.9601&amp;srsName=EPSG::4258">Catastro INSPIRE · recorte de edificios del corredor</a>.</li>

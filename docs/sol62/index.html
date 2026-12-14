@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#e9e2d3">
 <title>Del Ayuntamiento al Raso · Calahorra</title>
-<link rel="stylesheet" href="./raso.css">
-<script type="module" src="./game.js?v=calahorra-relieve-1"></script>
+<link rel="stylesheet" href="./raso.css?v=paseo-2">
+<script type="module" src="./game.js?v=calahorra-paseo-2"></script>
 </head>
 <body>
 <canvas id="scene" aria-label="Paseo en tercera persona por el centro de Calahorra"></canvas>
@@ -14,12 +14,13 @@
 <nav><button id="mapButton">Mapa</button><button id="photosButton">Fotos y fuentes</button><a href="../">Maqueta anterior ↗</a></nav></header>
 <output id="place">Ayuntamiento</output>
 <button id="miniButton" aria-label="Abrir el mapa"><canvas id="mini" width="184" height="184"></canvas><span>N ↑</span></button>
-<div class="desktopHint">WASD · Arrastra para mirar · Rueda para acercar · M para mapa</div>
+<div class="desktopHint">WASD · Mayús para correr · Arrastra para mirar · Rueda para acercar · M para mapa</div>
 <div id="joystick" aria-label="Control táctil de movimiento"><i></i></div>
 <dialog id="welcome" open>
 <p class="eyebrow">CASCO HISTÓRICO DE CALAHORRA</p>
 <h1>Del Ayuntamiento al Raso</h1>
 <p>Sube desde la Glorieta de Quintiliano hasta El Raso por Mártires y calle Grande. Abre el mapa para visitar las fachadas históricas.</p>
+<label class="visitorChoice">Personaje <select id="visitor"><option value="man">Hombre</option><option value="woman">Mujer</option></select></label>
 <button id="start" autofocus disabled>Preparando el paseo…</button>
 <p id="loadError" role="status"></p>
 </dialog>

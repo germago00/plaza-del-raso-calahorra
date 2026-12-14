@@ -1,16 +1,37 @@
 import * as T from 'three';
+import {curbHeight,streetSection,surfacedIds} from './calahorra-streets.js';
 
 export function addRoute(world, data, roads, blocks, tools) {
   const {block, stone, material, facade, arch, shape, terrain, grade} = tools;
   const {fountain, mercadal, ids} = data.route;
   const dark = stone('#827e75','#67645d',8,9,2.1);
-  const light = stone('#bdb5a8','#9c9486',5,9,2.1);
+  const light = stone('#b4aea2','#979184',5,8,2.1);
+  const parking = stone('#90867c','#70685e',6,11,2.25);
   const pavers = stone('#a59c8c','#81796a',5,8,2.4);
   const red = stone('#a45942','#ac806a',9,20,2.6);
   const cream = '#bc9f74';
   const props = [];
   const roundedMeshes = new Map();
   const ball = new T.SphereGeometry(1,10,7);
+
+  function lettering(parent,text,x,y,z,width,height,background,foreground,font='Georgia'){
+    const canvas=document.createElement('canvas');
+    canvas.width=1024;
+    canvas.height=128;
+    const c=canvas.getContext('2d');
+    if(background){c.fillStyle=background;c.fillRect(0,0,canvas.width,canvas.height);}
+    c.fillStyle=foreground;
+    c.font='600 74px '+font;
+    c.textAlign='center';
+    c.textBaseline='middle';
+    c.fillText(text,512,66,1000);
+    const map=new T.CanvasTexture(canvas);
+    map.colorSpace=T.SRGBColorSpace;
+    const mesh=new T.Mesh(new T.PlaneGeometry(width,height),
+      new T.MeshStandardMaterial({map,transparent:!background,alphaTest:.14,roughness:.88}));
+    mesh.position.set(x,y,z);
+    parent.add(mesh);
+  }
 
   function ground(ring,y,mat,profile=terrain.height) {
     terrain.surface(new T.ShapeGeometry(shape([ring])),mat,y,profile);
@@ -80,12 +101,12 @@ export function addRoute(world, data, roads, blocks, tools) {
     props.push([...p,.42]);
   }
 
-  function paving(a,b,from,to,mat,y) {
+  function paving(a,b,from,to,mat,y,profile=terrain.height) {
     const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
     if(length<.1)return;
     const dx=(b[0]-a[0])/length,dz=(b[1]-a[1])/length;
     const point=(p,offset,end)=>[p[0]-dz*offset+dx*end,p[1]+dx*offset+dz*end];
-    ground([point(a,from,-.45),point(b,from,.45),point(b,to,.45),point(a,to,-.45)],y,mat);
+    ground([point(a,from,-.45),point(b,from,.45),point(b,to,.45),point(a,to,-.45)],y,mat,profile);
   }
 
   const junction=[-292,-199];
@@ -111,12 +132,34 @@ export function addRoute(world, data, roads, blocks, tools) {
     block(f,0,.01,0,Math.hypot(a[0]-b[0],a[1]-b[1])+.11,1.12,.30,'#b4a58c');
     block(f,0,.61,0,Math.hypot(a[0]-b[0],a[1]-b[1])+.11,.13,.42,cream);
   }
-  const water=new T.MeshPhysicalMaterial({color:'#c7e9e9',transparent:true,opacity:.48,roughness:.17});
+  const water=new T.MeshPhysicalMaterial({color:'#c7e9e9',transparent:true,opacity:.48,roughness:.17,depthWrite:false});
+  const jets=[];
   for(let i=0;i<12;i++){
     const a=i*Math.PI/6,x=fountainCentre[0]+Math.cos(a)*3.65,z=fountainCentre[1]+Math.sin(a)*3.7;
     const path=new T.QuadraticBezierCurve3(new T.Vector3(x,waterBase+.47,z),
       new T.Vector3(x-.2,waterBase+2.9+(i%3)*.4,z),new T.Vector3(x-.52,waterBase+.46,z+.42));
     world.add(new T.Mesh(new T.TubeGeometry(path,12,.028,5),water));
+    jets.push({x,z,velocity:4.65+(i%3)*.65});
+  }
+  const droplets=new Float32Array(jets.length*13*3),geometry=new T.BufferGeometry();
+  const positions=new T.BufferAttribute(droplets,3).setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute('position',positions);
+  geometry.boundingSphere=new T.Sphere(new T.Vector3(fountainCentre[0],waterBase+1.5,fountainCentre[1]),7);
+  const spray=new T.Points(geometry,new T.PointsMaterial({color:'#e4eeed',size:.062,transparent:true,opacity:.66,depthWrite:false}));
+  world.add(spray);
+  function animate(seconds,viewer){
+    spray.visible=Math.hypot(viewer.x-fountainCentre[0],viewer.z-fountainCentre[1])<75;
+    if(!spray.visible)return;
+    for(let i=0;i<jets.length;i++){
+      const {x,z,velocity}=jets[i];
+      for(let j=0;j<13;j++){
+        const t=((seconds*.85+j/13+i*.097)%1)*2*velocity/9.81, at=(i*13+j)*3;
+        droplets[at]=x-t*.28+Math.sin(j*8.6+i)*.15*t;
+        droplets[at+1]=waterBase+.5+velocity*t-4.905*t*t;
+        droplets[at+2]=z+t*.21+Math.cos(j*7.9)*.13*t;
+      }
+    }
+    positions.needsUpdate=true;
   }
   for(let i=0;i<48;i++){
     const a=i*Math.PI/24,x=junction[0]+12.7*Math.cos(a),z=junction[1]+12.15*Math.sin(a);
@@ -135,6 +178,8 @@ export function addRoute(world, data, roads, blocks, tools) {
 
   const hall=facade(world,[-316.89,-213.28],[-299.22,-231.38],grade(-307.3,-221.2));
   const width=25.3;
+  block(hall,0,.20,.63,18.05,.39,1.08,'#a88e72');
+  block(hall,0,.085,1.05,18.12,.16,.66,'#b3a38e');
   block(hall,0,4.25,.04,width,8.5,.36,red);
   block(hall,0,4.75,.34,17.4,.51,.8,cream);
   block(hall,0,4.35,.39,17.4,.30,.67,'#9b7955');
@@ -148,6 +193,8 @@ export function addRoute(world, data, roads, blocks, tools) {
     for(let k=0;k<5;k++)rounded(hall.position.x+Math.cos(hall.rotation.y)*(x+(k-2)*.31)+Math.sin(hall.rotation.y)*.57,
       5.19,hall.position.z-Math.sin(hall.rotation.y)*(x+(k-2)*.31)+Math.cos(hall.rotation.y)*.57,.14,.12,.14,k%2?'#a14643':'#5f743d');
   }
+  block(hall,0,3.98,.342,17.2,.35,.27,cream);
+  lettering(hall,'C A S A   C O N S I S T O R I A L',0,3.99,.485,12.1,.51,null,'#4c3525');
   for(let i=-38;i<=38;i++)block(hall,i*.22,5.12,.63,.036,.71,.04,'#40352a');
   block(hall,0,5.49,.65,17.1,.053,.08,'#40352a');
   block(hall,0,7.23,.40,2.1,2.6,.34,cream);
@@ -166,6 +213,9 @@ export function addRoute(world, data, roads, blocks, tools) {
     block(hall,x+.12,9.10,.42,.29,.034,.03,'#3e3a32');
     block(hall,x,9.26,.42,.032,.33,.03,'#3e3a32');
     arch(hall,x,5.12,.40,2.1,2.75,'#72463b');
+    for(let i=-1;i<=1;i++){
+      arch(hall,x+i*1.08,9.89,.38,.42,.48,'#654838');
+    }
   }
   for(const [i,colors] of [['-1',['#c89838','#b13d3e']],[0,['#f2ce4f','#ad3132']],[1,['#354b86','#d4b351']]]){
     const x=Number(i)*.83;
@@ -174,29 +224,32 @@ export function addRoute(world, data, roads, blocks, tools) {
     for(const dy of [-.27,.27])block(hall,x+.32,7.12+dy,.828,.67,.14,.024,colors[1]);
   }
 
-  for(const s of roads.filter(s=>ids.includes(s.id))){
+  for(const s of roads.filter(s=>surfacedIds.has(s.id))){
     let spacing=8, counter=0;
     for(let i=1;i<s.points.length;i++){
       const a=s.points[i-1],b=s.points[i],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
       if(len<.1)continue;
-      const grande=s.id==='146233005', latter=grande&&i>=4;
-      const martires=s.id==='4498152';
-      const half=latter?3.9:grande?3:s.width/2;
-      if(grande||martires){
-        paving(a,b,-half,half,grande?dark:pavers,-.006);
-        paving(a,b,-half-3.1,-half,light,latter?.002:.104);
-        paving(a,b,half,half+3.1,light,latter?.002:.104);
-        paving(a,b,-half-.14,-half,material('#ccc2b0'),latter?.012:.116);
-        paving(a,b,half,half+.14,material('#ccc2b0'),latter?.012:.116);
-        if(!latter){
-          // The curb face meets the road under the two top strips.
-          for(const side of [-1,1])for(let part=0;part<Math.ceil(len/2);part++){
-            const pieces=Math.ceil(len/2),step=len/pieces,along=(part+.5)*step;
-            const x=a[0]+(dx*along-dz*half*side)/len,z=a[1]+(dz*along+dx*half*side)/len;
-            const curb=block(world,x,terrain.height(x,z)+.051,z,step+.018,.115,.115,'#a49b8e',Math.atan2(-dz,dx));
-            const delta=terrain.height(x+dx/len,z+dz/len)-terrain.height(x-dx/len,z-dz/len);
-            curb.rotateZ(Math.atan2(delta,2));
-          }
+      const cavas=s.id==='50220099', latter=s.id==='146233005'&&i>=4;
+      const {half,north,south,curb,park}=streetSection(s,i);
+      {
+        const walkway=(x,z)=>terrain.height(x,z)+curbHeight(x,z,curb);
+        paving(a,b,-half,half,s.id==='4498152'?pavers:dark,-.006);
+        paving(a,b,-half-north,-half,light,.006,walkway);
+        paving(a,b,half,half+south,light,.006,walkway);
+        for(const side of (cavas?[-1,1]:[-1])){
+          if(!park)continue;
+          const offsets=[side*(half-1.88),side*(half-.13)].sort((a,b)=>a-b);
+          paving(a,b,...offsets,parking,.011);
+          const edge=side*(half-1.88);
+          paving(a,b,edge-.034,edge+.034,material('#b4a893'),.015);
+        }
+        for(const side of [-1,1])for(let part=0;part<Math.ceil(len/1.85);part++){
+          const pieces=Math.ceil(len/1.85),step=len/pieces,along=(part+.5)*step;
+          const x=a[0]+(dx*along-dz*half*side)/len,z=a[1]+(dz*along+dx*half*side)/len;
+          const rise=curbHeight(x,z,curb);
+          const kerb=block(world,x,terrain.height(x,z)+rise*.48,z,step+.009,rise+.039,.154,'#a49b8e',Math.atan2(-dz,dx));
+          const delta=walkway(x+dx/len,z+dz/len)-walkway(x-dx/len,z-dz/len);
+          kerb.rotateZ(Math.atan2(delta,2));
         }
         while(spacing<len-1){
           const side=latter?1:(counter%2?1:-1);
@@ -222,9 +275,15 @@ export function addRoute(world, data, roads, blocks, tools) {
 
   const crossing=[-143.5,-87.5], line=[.81,.59], across=[-.59,.81];
   for(let i=-5;i<=5;i++){
-    const offset=i*.56;
-    const p=[crossing[0]+across[0]*offset,crossing[1]+across[1]*offset];
-    paving([p[0]-line[0],p[1]-line[1]],[p[0]+line[0],p[1]+line[1]],-.15,.15,material('#dfd7c6'),.016);
+    const offset=i*.51, p=[crossing[0]+across[0]*offset,crossing[1]+across[1]*offset];
+    const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>
+      [p[0]+u*line[0]*1.24+v*across[0]*.15,p[1]+u*line[1]*1.24+v*across[1]*.15]);
+    ground(corners,.023,material('#dfd7c6'));
+  }
+  for(const sign of [-1,1]){
+    const x=crossing[0]+across[0]*3.22*sign,z=crossing[1]+across[1]*3.22*sign;
+    ground([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>
+      [x+u*line[0]*1.24+v*across[0]*.37,z+u*line[1]*1.24+v*across[1]*.37]),.021,material('#ae8862'),grade);
   }
 
   // The municipal survey places the arches on the north side from Sol to Raso.
@@ -253,5 +312,5 @@ export function addRoute(world, data, roads, blocks, tools) {
     mesh.castShadow=mesh.receiveShadow=true;
     world.add(mesh);
   }
-  return {island,props,routeRoads:roads.filter(s=>ids.includes(s.id))};
+  return {island,props,animate,routeRoads:roads.filter(s=>ids.includes(s.id))};
 }

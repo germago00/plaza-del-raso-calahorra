@@ -36,7 +36,9 @@ function cladding(f,width,threshold,block){
   }
 }
 
-export function frontage(f,width,height,index,threshold,onRoute,{block,arch}){
+export function frontage(f,width,height,index,threshold,onRoute,{block,arch},style){
+  if(style==='apartment')return apartment(f,width,height,threshold,block);
+  if(style==='raso-white'||style==='raso-red')return plazaHouse(f,width,height,threshold,block,style);
   const bays=Math.max(1,Math.floor(width/(onRoute?2.55:2.9))),step=width/bays;
   const trim=['#d3c7b1','#bda485','#ddd0b6','#ab9073'][index%4];
   const shop=onRoute&&width>4&&index%7!==0;
@@ -61,12 +63,14 @@ export function frontage(f,width,height,index,threshold,onRoute,{block,arch}){
       block(f,x,bottom+1.28,.29,w-.22,1.88,.04,'#3f504f');
       block(f,x,bottom+1.43,.321,.047,1.83,.046,frame);
       block(f,x,bottom+2.35,.32,w-.18,.20,.08,frame);
+      block(f,x-w*.21,bottom+1.50,.324,w*.35,.87,.012,'#657370');
+      block(f,x+w*.17,bottom+.59,.340,w*.26,.48,.022,'#847961');
       if(index%5===0){
         const awning=block(f,x,bottom+2.58,.50,w+.15,.075,.68,index%2?'#7b554e':'#928474');
         awning.rotation.x=.22;
       }
     }
-    for(let y=3.63,floor=0;y<height-1.11;y+=2.8,floor++){
+    for(let y=4.25,floor=0;y<height-1.11;y+=2.8,floor++){
       const useShutter=(index+floor)%5===0;
       const tall=onRoute&&(index%3!==2||i===0);
       windowBox(f,x,y,.13,tall?.86:.98,tall?1.79:1.40,trim,block,useShutter?'shutter':'glass');
@@ -74,6 +78,62 @@ export function frontage(f,width,height,index,threshold,onRoute,{block,arch}){
       if(onRoute&&index%8===0&&i===bays-1&&!useShutter){
         block(f,x,y-.49,.47,.86,.21,.24,'#774e3b');
         block(f,x,y-.34,.48,.79,.13,.20,'#566647');
+      }
+    }
+  }
+}
+
+function apartment(f,width,height,threshold,block){
+  const count=Math.max(2,Math.round(width/3.5)),step=width/count;
+  const plaster='#ad8f65',railColor='#444443';
+  cladding(f,width,threshold,block);
+  block(f,0,height-.15,.16,width,.24,.42,plaster);
+  for(let i=0;i<count;i++){
+    const x=(i+.5)*step-width/2, bottom=threshold(x), w=step*.84;
+    block(f,x,bottom+1.36,.1,w,2.52,.17,'#544f47');
+    block(f,x,bottom+1.31,.20,w-.17,2.14,.049,'#404a4b');
+    for(const sign of [-1,1])block(f,x+sign*w*.17,bottom+1.35,.24,.04,2.12,.04,'#c4c0ac');
+    block(f,x,bottom+2.56,.225,w,.22,.11,railColor);
+    block(f,x-step*.5,3.0,.22,.24,.42,.3,plaster);
+    for(let y=4.40,floor=0;y<height-1;y+=2.8,floor++){
+      const windowWidth=step*.64, roller=(floor+i)%4;
+      block(f,x,y,.048,width/count*.78,1.96,.14,plaster);
+      windowBox(f,x,y,.14,windowWidth,1.45,'#c7c1af',block);
+      if(roller){
+        const open=roller===1?.40:roller===2?.69:.96;
+        const h=1.36*open;
+        block(f,x,y+.66-h*.5,.34,windowWidth-.065,h,.034,roller===3?'#d7d0bc':'#b0a694');
+        for(let l=.10;l<h;l+=.115)block(f,x,y+.66-l,.363,windowWidth-.068,.012,.013,'#968e80');
+      }
+      if(i===0||i===count-1){
+        block(f,x,y-.92,.45,step*.93,.13,.78,'#a79a89');
+        rail(f,x,y-.82,.83,step*.87,block,railColor);
+      }
+    }
+  }
+}
+
+function plazaHouse(f,width,height,threshold,block,style){
+  const white=style==='raso-white';
+  const baseColor=white?'#ddd7c8':'#a75e4c', trim=white?'#c5bcb0':'#e0cbbb';
+  const n=Math.max(1,Math.round(width/(white?2.45:2.55))),step=width/n;
+  block(f,0,height*.5,.027,width,height,.085,baseColor);
+  cladding(f,width,threshold,block);
+  for(const sign of [-1,1])block(f,sign*(width*.5-.13),height*.52,.089,.21,height*.95,.14,trim);
+  for(const y of [2.77,height-.23])block(f,0,y,.19,width,.18,.36,trim);
+  for(let i=0;i<n;i++){
+    const x=(i+.5)*step-width/2, bottom=threshold(x);
+    block(f,x,bottom+1.21,.12,step*.85,2.34,.07,trim);
+    block(f,x,bottom+1.14,.19,step*.69,2.12,.07,white?'#4c5450':'#78614f');
+    if(white)block(f,x,bottom+2.28,.25,step*.74,.21,.15,'#514c40');
+    for(let y=4.12,floor=0;y<height-1.15;y+=2.8,floor++){
+      const w=Math.min(step*.65,white?1.06:1.55);
+      windowBox(f,x,y,.12,w,1.70,trim,block);
+      if(white)balcony(f,x,y-.83,.69,Math.min(step*.87,1.83),block,trim);
+      else {
+        for(const z of [.29,.35])for(const offset of [-.25,.25])block(f,x+w*offset,y,z,.028,1.68,.04,trim);
+        for(const v of [-.4,0,.4])block(f,x,y+v,.339,w,.034,.059,trim);
+        if(floor===0)balcony(f,x,y-.86,.68,Math.min(step*.9,2.0),block,trim);
       }
     }
   }

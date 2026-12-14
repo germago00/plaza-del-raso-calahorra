@@ -1,5 +1,7 @@
 import * as T from 'three';
-import {block,inside,makeWorld} from './raso-world.js';
+import {inside,makeWorld} from './raso-world.js';
+import {advanceGait,createAvatar} from './avatar.js';
+import {loadVisitorModel} from './avatar-realistic.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('scene');
@@ -9,6 +11,8 @@ const views={
   pasaje:{label:'Pasaje Díaz',at:[-173.5,-111.5],toward:[-176,-123.5]},
   baronesa:{label:'Casa de la Baronesa',at:[-90.0,-52.0],toward:[-94.0,-46.8]},
   ayuntamiento:{label:'Ayuntamiento',at:[-305,-208],toward:[-312,-220]},
+  cavas:{label:'Cruce de Cavas',at:[-148.0,-90.0],toward:[-104,-59]},
+  sol:{label:'Cruce del Sol',at:[-112.5,-65.25],toward:[-86,-48]},
   glorieta:{label:'Glorieta',at:[-269,-203],toward:[-295,-201]},
   grande:{label:'Calle Grande',at:[-102,-59],toward:[-31,-12]},
   plaza:{label:'Plaza',at:[-17,5],toward:[29,-2]},
@@ -17,37 +21,34 @@ const views={
 };
 const mouths=['Calle Grande','Calle Coliceo','Calle Mayor','Calle Santiago','Calle Angel Olivan','Calle Toriles','Calle Casa Santa'];
 
-function player(scene) {
-  const root=new T.Group();scene.add(root);
-  const jacket='#4b5650', jeans='#3a4651', skin='#bd9177';
-  const capsule=(parent,r,length,x,y,z,color,sx=1,sz=1)=>{
-    const m=new T.Mesh(new T.CapsuleGeometry(r,length,5,10),new T.MeshStandardMaterial({color}));
-    m.position.set(x,y,z);m.scale.set(sx,1,sz);m.castShadow=true;parent.add(m);
-  };
-  capsule(root,.215,.38,0,1.22,0,jacket,1.19,.67);
-  capsule(root,.165,.14,0,.92,0,jeans,1.38,.8);
-  capsule(root,.105,.07,0,1.72,.025,skin,1,.95);
-  capsule(root,.109,.04,0,1.77,-.027,'#3a3129',1,.85);
-  block(root,0,1.29,-.16,.27,.39,.13,'#6f614a');
-  const limbs=[];
-  for(const sign of [-1,1]){
-    const arm=new T.Group();arm.position.set(sign*.232,1.44,0);root.add(arm);
-    capsule(arm,.078,.31,0,-.17,0,jacket,1,.97);
-    capsule(arm,.055,.05,0,-.405,0,skin);
-    const leg=new T.Group();leg.position.set(sign*.111,.87,0);root.add(leg);
-    capsule(leg,.091,.64,0,-.375,0,jeans,1,.9);
-    block(leg,0,-.805,.055,.155,.13,.275,'#4e463e');
-    limbs.push({arm,leg,sign});
-  }
-  return {root,limbs};
+function contactShadow(scene){
+  const source=document.createElement('canvas');
+  source.width=source.height=64;
+  const ctx=source.getContext('2d'),gradient=ctx.createRadialGradient(32,32,1,32,32,31);
+  gradient.addColorStop(0,'rgba(24,22,18,.43)');
+  gradient.addColorStop(.52,'rgba(24,22,18,.19)');
+  gradient.addColorStop(1,'rgba(24,22,18,0)');
+  ctx.fillStyle=gradient;
+  ctx.fillRect(0,0,64,64);
+  const texture=new T.CanvasTexture(source);
+  const shadow=new T.Mesh(new T.PlaneGeometry(1.0,1.15),new T.MeshBasicMaterial({
+    map:texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,
+  }));
+  shadow.rotation.order='XYZ';
+  shadow.rotation.x=-Math.PI/2;
+  scene.add(shadow);
+  return shadow;
 }
 
 async function initialise() {
   async function load(name, message){
-    const response=await fetch('./data/'+name+'.json?v=relieve-1');
+    const response=await fetch('./data/'+name+'.json?v=paseo-2');
     if(!response.ok)throw new Error(message);
     return response.json();
   }
+  const look=$('visitor');
+  try{look.value=localStorage.getItem('calahorra.visitor')==='woman'?'woman':'man';}catch{}
+  loadVisitorModel(look.value);
   const [mapData,elevation]=await Promise.all([
     load('calahorra','No se pudo cargar el plano.'),
     load('elevation','No se pudieron cargar las cotas del IGN.'),
@@ -67,7 +68,13 @@ async function initialise() {
   const world=makeWorld(scene,mapData,elevation);
   scene.add(sun.target);
   const camera=new T.PerspectiveCamera(57,1,.12,230);
-  const avatar=player(scene);
+  const avatar=createAvatar({ground:world.grade,look:look.value,realistic:true});
+  scene.add(avatar.root);
+  look.onchange=()=>{
+    avatar.setAppearance(look.value);
+    try{localStorage.setItem('calahorra.visitor',look.value);}catch{}
+  };
+  const shadow=contactShadow(scene);
   const position=new T.Vector3(),focus=new T.Vector3(),desired=new T.Vector3();
   const keys=new Set(),stick=new T.Vector2();
   let yaw=0,tilt=.25,zoom=5.1,phase=0,started=false,drag=null,thumb=null,lastMap=0,snap=true,chosen=null;
@@ -81,7 +88,8 @@ async function initialise() {
   function visit(view){
     position.set(view.at[0],world.grade(...view.at),view.at[1]);
     yaw=Math.atan2(view.toward[0]-position.x,view.toward[1]-position.z);
-    avatar.root.rotation.y=yaw;tilt=.25;snap=true;
+    avatar.root.rotation.y=yaw;avatar.resetTransition();phase=0;
+    avatar.root.position.copy(position);tilt=.25;snap=true;
   }
   visit(views.ayuntamiento);resize();addEventListener('resize',resize);
 
@@ -146,7 +154,7 @@ async function initialise() {
       const a=(x-map.width/2)/mapBox.scale+mapBox.centre[0],d=(z-map.height/2)/mapBox.scale+mapBox.centre[1];
       return inside(a,d,ring)&&!holes.some(h=>inside(a,d,h));
     }));
-    $('selection').textContent=chosen?(chosen.ref.startsWith('osm:')?'Huella OpenStreetMap · '+chosen.ref.slice(4):'Referencia catastral · '+chosen.ref):'Pulsa sobre una huella para ver su referencia catastral.';
+    $('selection').textContent=chosen?(chosen.ref.startsWith('osm:')?'Huella OpenStreetMap · '+chosen.ref.slice(4):'Referencia catastral · '+chosen.ref+(chosen.floorSource?' · '+chosen.floors+' plantas según Catastro':'')):'Pulsa sobre una huella para ver su referencia catastral.';
     paintMap(map,mapBox,true);
   });
   for(const view of Object.values(views)){
@@ -188,36 +196,48 @@ async function initialise() {
   const shadowAnchor=new T.Vector2(Infinity,Infinity);
   let last=performance.now();
   renderer.setAnimationLoop(time=>{
-    const dt=Math.min(.04,(time-last)/1000);last=time;
+    const dt=T.MathUtils.clamp((time-last)/1000,0,.045);last=time;
     if(document.hidden)return;
+    let speed=0;
     if(started&&!$('mapDialog').open&&!$('photosDialog').open){
       const f=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'))-stick.y;
       const s=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))+stick.x;
       const magnitude=Math.hypot(f,s);
-      let speed=0;
       if(magnitude>.06){
-        const move=(keys.has('ShiftLeft')||keys.has('ShiftRight')?6.7:3.65)*dt/Math.max(1,magnitude);
+        const move=(keys.has('ShiftLeft')||keys.has('ShiftRight')?5.55:2.35)*dt/Math.max(1,magnitude);
         const dx=(Math.sin(yaw)*f-Math.cos(yaw)*s)*move,dz=(Math.cos(yaw)*f+Math.sin(yaw)*s)*move;
-        if(pass(position.x+dx,position.z)){position.x+=dx;speed+=Math.abs(dx);}
-        if(pass(position.x,position.z+dz)){position.z+=dz;speed+=Math.abs(dz);}
-        const target=Math.atan2(dx,dz),delta=target-avatar.root.rotation.y;
-        avatar.root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*14);
-      }
-      phase+=speed*2.9;
-      for(const {arm,leg,sign} of avatar.limbs){
-        const swing=sign*Math.sin(phase)*(speed>.001?.51:0);
-        leg.rotation.x=T.MathUtils.damp(leg.rotation.x,swing,14,dt);
-        arm.rotation.x=T.MathUtils.damp(arm.rotation.x,-swing*.66,14,dt);
+        const x=position.x,z=position.z;
+        if(pass(x+dx,z))position.x+=dx;
+        if(pass(position.x,z+dz))position.z+=dz;
+        const distance=Math.hypot(position.x-x,position.z-z);
+        speed=distance/Math.max(dt,.001);
+        if(distance>.001){
+          const target=Math.atan2(position.x-x,position.z-z),delta=target-avatar.root.rotation.y;
+          avatar.root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-14*dt));
+          phase=advanceGait(phase,distance,speed);
+        }
       }
     }
     position.y=world.grade(position.x,position.z);
     avatar.root.position.copy(position);
+    avatar.update(dt,speed,phase,{mode:'walk',grounded:true});
+    shadow.position.set(position.x,position.y+.041,position.z);
+    shadow.rotation.z=-avatar.root.rotation.y;
+    const slopeX=(world.grade(position.x+.14,position.z)-world.grade(position.x-.14,position.z))/.28;
+    const slopeZ=(world.grade(position.x,position.z+.14)-world.grade(position.x,position.z-.14))/.28;
+    shadow.rotation.x=-Math.PI/2+Math.atan(slopeZ);
+    shadow.rotation.y=Math.atan(slopeX);
     focus.set(position.x,position.y+1.62,position.z);
     let distance=zoom;
     for(let d=.55;d<=zoom;d+=.3)if(world.blocks(position.x-Math.sin(yaw)*d,position.z-Math.cos(yaw)*d)){distance=Math.max(.4,d-.35);break;}
     const cameraX=position.x-Math.sin(yaw)*distance,cameraZ=position.z-Math.cos(yaw)*distance;
     desired.set(cameraX,Math.max(position.y+1.61+tilt*distance,world.grade(cameraX,cameraZ)+1.08),cameraZ);
-    if(snap){camera.position.copy(desired);snap=false;}else camera.position.lerp(desired,1-Math.exp(-14*dt));
+    if(snap||world.blocks(camera.position.x,camera.position.z)||Math.hypot(camera.position.x-position.x,camera.position.z-position.z)>distance+.65){
+      camera.position.copy(desired);snap=false;
+    }else{
+      camera.position.lerp(desired,1-Math.exp(-14*dt));
+      if(world.blocks(camera.position.x,camera.position.z))camera.position.copy(desired);
+    }
     const lookAhead=4.5;
     focus.x+=Math.sin(yaw)*lookAhead;
     focus.z+=Math.cos(yaw)*lookAhead;
@@ -233,6 +253,7 @@ async function initialise() {
       sun.position.set(position.x-49,position.y+68,position.z-31);
       renderer.shadowMap.needsUpdate=true;
     }
+    world.animate(time/1000,position);
     renderer.render(scene,camera);
   });
 }
