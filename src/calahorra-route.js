@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {addParkedCar,buildGlorieta} from './calahorra-glorieta.js';
+import {teatroCrossing} from './calahorra-martires.js';
+import {buildDriveableCar,buildGlorieta} from './calahorra-glorieta.js';
 import {curbHeight,streetSection,surfacedIds} from './calahorra-streets.js';
 
 export function addRoute(world, data, roads, blocks, tools, glorieta, hall) {
@@ -99,7 +100,41 @@ export function addRoute(world, data, roads, blocks, tools, glorieta, hall) {
     if(i%3===0)bench([x+2.2,z-1],[.68,-.73]);
   }
   const animate=buildGlorieta(world,data,glorieta,hall,tools,props);
-  addParkedCar(world,hall,grade,material,block,props);
+  const car=buildDriveableCar(world,grade,material,block);
+
+  function markMartires(a,b,index,walkway){
+    const len=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/len,tz=(b[1]-a[1])/len;
+    const at=(u,v)=>[a[0]+tx*u-tz*v,a[1]+tz*u+tx*v];
+    const trim=material('#b8ad96');
+    for(const v of [-1.53,1.53])ground([at(0,v-.105),at(len,v-.105),at(len,v+.105),at(0,v+.105)],.014,trim);
+    for(let u=3.5;u<len-1;u+=6.2)ground([at(u-.10,-2.91),at(u+.1,-2.91),at(u+.1,2.91),at(u-.1,2.91)],.015,trim);
+    const from=index===1?2.45:.20, to=index===3?len-4.9:len-.21;
+    const steps=Math.max(0,Math.floor((to-from)/1.56)),rail='#33342e';
+    for(const side of [-1,1])for(let n=0;n<steps;n++){
+      const u=from+n*(to-from)/steps,d=(to-from)/steps,v=3.25*side,p=at(u,v),q=at(u+d,v);
+      const f=facade(world,p,q,(walkway(...p)+walkway(...q))/2+.013);
+      const rise=walkway(...q)-walkway(...p);
+      for(const y of [.12,.76]){
+        const bar=block(f,0,y,0,d,.034,.039,rail);
+        bar.rotation.z=Math.atan2(rise,d);
+      }
+      for(const sign of [-1,1]){
+        const bar=block(f,0,.43,0,Math.hypot(d,.58),.025,.023,rail);
+        bar.rotation.z=Math.atan2(sign*.58+rise,d);
+      }
+      block(f,-d/2,.397,0,.05,.79,.055,rail);
+      if(n===steps-1)block(f,d/2,.397,0,.05,.79,.055,rail);
+      for(let j=0;j<=4;j++)props.push([...at(u+d*j/4,v),.148]);
+    }
+    if(index===3){
+      const cross=teatroCrossing,axis=[tx,tz],normal=[-tz,tx];
+      for(let k=-5;k<=5;k++){
+        const point=(u,v)=>[cross[0]+u*axis[0]+v*normal[0],cross[1]+u*axis[1]+v*normal[1]];
+        const v=k*.48;
+        ground([point(-3.1,v-.14),point(-1.37,v-.14),point(-1.37,v+.14),point(-3.1,v+.14)],.026,material('#d9d4c6'));
+      }
+    }
+  }
 
   for(const s of roads.filter(s=>surfacedIds.has(s.id))){
     let spacing=8, counter=0;
@@ -110,7 +145,9 @@ export function addRoute(world, data, roads, blocks, tools, glorieta, hall) {
       const {half,north,south,curb,park}=streetSection(s,i);
       {
         const walkway=(x,z)=>terrain.height(x,z)+curbHeight(x,z,curb);
-        paving(a,b,-half,half,s.id==='4498152'?pavers:dark,-.006);
+        const earlyMartires=s.id==='4498152'&&i<=3;
+        paving(a,b,-half,half,earlyMartires?dark:s.id==='4498152'?pavers:dark,-.006);
+        if(earlyMartires)markMartires(a,b,i,walkway);
         paving(a,b,-half-north,-half,light,.006,walkway);
         paving(a,b,half,half+south,light,.006,walkway);
         for(const side of (cavas?[-1,1]:[-1])){
@@ -132,7 +169,7 @@ export function addRoute(world, data, roads, blocks, tools, glorieta, hall) {
           const side=latter?1:(counter%2?1:-1);
           const x=a[0]+(dx*spacing-dz*(half+1.3)*side)/len;
           const z=a[1]+(dz*spacing+dx*(half+1.3)*side)/len;
-          if(!blocks(x,z)){
+          if(!earlyMartires&&!blocks(x,z)){
             if(counter%3===0)pot(x,z,counter);
             else if(counter%3===1)tree(x,z);
             else bench([x,z],[dx/len,dz/len]);
@@ -189,5 +226,5 @@ export function addRoute(world, data, roads, blocks, tools, glorieta, hall) {
     mesh.castShadow=mesh.receiveShadow=true;
     world.add(mesh);
   }
-  return {island,props,animate,routeRoads:roads.filter(s=>ids.includes(s.id))};
+  return {island,props,animate,car,routeRoads:roads.filter(s=>ids.includes(s.id))};
 }

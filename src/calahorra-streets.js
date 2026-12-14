@@ -1,6 +1,7 @@
 import {MathUtils} from 'three';
 import {projectSegment} from './calahorra-terrain.js';
 
+const teatro=[-237.16,-169.60];
 const cavas=[-148.47,-91.04],sol=[-113.15,-65.97];
 export const surfacedIds=new Set(['4498152','146233005','50220099']);
 
@@ -18,6 +19,7 @@ export function curbHeight(x,z,curb){
   if(!curb)return 0;
   let height=curb*MathUtils.smoothstep(Math.hypot(x-cavas[0],z-cavas[1]),5.8,10.8);
   height*=MathUtils.smoothstep(Math.hypot(x-sol[0],z-sol[1]),4.1,8.0);
+  height*=MathUtils.smoothstep(Math.hypot(x-teatro[0],z-teatro[1]),4.3,8.0);
   return height;
 }
 

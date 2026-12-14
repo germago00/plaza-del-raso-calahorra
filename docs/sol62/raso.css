@@ -20,3 +20,5 @@ figure{margin:0}figure img{display:block;width:100%;height:220px;object-fit:cont
 @media(pointer:coarse){#joystick{display:block}.desktopHint{display:none}}
 @media(max-width:600px){header{inset:.5rem .5rem auto}.brand small{display:none}nav button,nav a{font-size:.7rem;padding:.45rem}.brand strong{font-size:1.22rem}#place{top:3.5rem;left:.5rem}#mini{width:93px}#welcome{left:4%;bottom:16%;width:92%}}
 .visitorChoice{display:flex;align-items:center;gap:.7rem;margin:0 0 .85rem;font-size:.86rem}.visitorChoice select{font:inherit;color:var(--ink);background:#eee5d3;border:1px solid #baae95;border-radius:6px;padding:.42rem .65rem}
+
+.vehicleControls{position:fixed;left:1rem;top:8.55rem;display:grid;justify-items:start;gap:.45rem;max-width:min(26rem,85vw)}.vehicleControls button,.vehicleControls span:not(:empty){border:1px solid #fff9;border-radius:8px;padding:.47rem .64rem;background:#f6f0e2ee;font-size:.81rem}.vehicleControls button{color:#243f32;font-weight:700}@media(max-width:600px){.vehicleControls{left:.5rem;top:5.7rem}}

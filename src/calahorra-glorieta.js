@@ -266,9 +266,11 @@ export function buildGlorieta(world,data,site,hall,tools,props){
   return animate;
 }
 
-export function addParkedCar(world,hall,grade,material,block,props){
-  const p=hall.point(12.5,12.7),root=new T.Group();
-  root.position.set(p[0],grade(...p)+.015,p[1]);root.rotation.y=hall.angle+Math.PI/2+.24;
+export function buildDriveableCar(world,grade,material,block){
+  const p=[-266.63,-193.11],root=new T.Group();
+  root.userData.moving=true;
+  root.position.set(p[0],grade(...p)+.015,p[1]);root.rotation.y=Math.atan2(9.64,5.85);
+  const wheels=[];
   world.add(root);
   const red='#a34538', rubber='#282927', bumper='#373b38';
   function body(rows,color){
@@ -303,10 +305,15 @@ export function addParkedCar(world,hall,grade,material,block,props){
     block(root,q*.827,.93,-.33,.038,.051,.14,bumper);
     block(root,q*.64,.845,-1.819,.23,.14,.035,'#984034');
     for(const z of [-1.12,1.11]){
+      const steering=new T.Group(), hub=new T.Group();
+      steering.position.set(q*.747,.34,z);
+      steering.add(hub);root.add(steering);
+      wheels.push({steering,hub,front:z>0});
       const tire=new T.Mesh(new T.CylinderGeometry(.333,.333,.215,16),material(rubber));
-      tire.rotation.z=Math.PI/2;tire.position.set(q*.747,.34,z);tire.castShadow=true;root.add(tire);
+      tire.rotation.z=Math.PI/2;tire.castShadow=true;hub.add(tire);
       const rim=new T.Mesh(new T.CylinderGeometry(.163,.163,.025,12),material('#90928a'));
-      rim.rotation.z=Math.PI/2;rim.position.set(q*.86,.34,z);root.add(rim);
+      rim.rotation.z=Math.PI/2;rim.position.x=q*.113;hub.add(rim);
+      block(hub,q*.132,0,.082,.019,.046,.048,'#555b54');
     }
     const lamp=new T.Mesh(new T.CylinderGeometry(.122,.122,.085,14),material('#dfd8b8'));
     lamp.rotation.x=Math.PI/2;lamp.position.set(q*.562,.89,1.757);root.add(lamp);
@@ -319,7 +326,5 @@ export function addParkedCar(world,hall,grade,material,block,props){
     block(root,0,.598,z,1.65,.13,.18,bumper);
     block(root,0,.698,z+Math.sign(z)*.095,.36,.076,.022,'#d7d1bd');
   }
-  for(const offset of [-1.17,-.55,0,.55,1.17]){
-    props.push([p[0]+Math.sin(root.rotation.y)*offset,p[1]+Math.cos(root.rotation.y)*offset,.80]);
-  }
+  return {root,wheels};
 }

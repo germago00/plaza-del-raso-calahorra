@@ -2,6 +2,8 @@ import * as T from 'three';
 import {inside,makeWorld} from './raso-world.js';
 import {advanceGait,createAvatar} from './avatar.js';
 import {loadVisitorModel} from './avatar-realistic.js';
+import {createDriving} from './calahorra-driving.js';
+import {martiresBuildings} from './calahorra-martires.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('scene');
@@ -13,6 +15,8 @@ const views={
   ayuntamiento:{label:'Ayuntamiento',at:[-305,-208],toward:[-307.25,-221.54]},
   escalinata:{label:'Escalinata del Ayuntamiento',at:[-304.10,-218.99],toward:[-306.96,-221.88]},
   porticos:{label:'Soportal del Ayuntamiento',at:[-308.10,-223.00],toward:[-303.21,-228.00]},
+  coche:{label:'Coche junto a Quintiliano',at:[-268.58,-194.97],toward:[-266.63,-193.11]},
+  teatro:{label:'Cruce de Mártires y Teatro',at:[-239.2,-171.3],toward:[-232,-176]},
   cavas:{label:'Cruce de Cavas',at:[-148.0,-90.0],toward:[-104,-59]},
   sol:{label:'Cruce del Sol',at:[-112.5,-65.25],toward:[-86,-48]},
   glorieta:{label:'Glorieta de Quintiliano',at:[-278.0,-216.9],toward:[-292,-197]},
@@ -77,9 +81,11 @@ async function initialise() {
     try{localStorage.setItem('calahorra.visitor',look.value);}catch{}
   };
   const shadow=contactShadow(scene);
+  const car=createDriving(world),carAction=$('carAction'),driveHelp=$('driveHelp');
   const position=new T.Vector3(),focus=new T.Vector3(),desired=new T.Vector3();
   const keys=new Set(),stick=new T.Vector2();
   let yaw=0,tilt=.25,zoom=5.1,phase=0,started=false,drag=null,thumb=null,lastMap=0,snap=true,chosen=null;
+  let steerView=0,cachedHint='',lastShadow=0;
 
   function resize(){
     const width=canvas.clientWidth,height=canvas.clientHeight;
@@ -88,18 +94,47 @@ async function initialise() {
     camera.aspect=width/height;camera.updateProjectionMatrix();
   }
   function visit(view){
+    if(car.driving())return;
     position.set(view.at[0],world.grade(...view.at),view.at[1]);
     yaw=Math.atan2(view.toward[0]-position.x,view.toward[1]-position.z);
     avatar.root.rotation.y=yaw;avatar.resetTransition();phase=0;
     avatar.root.position.copy(position);tilt=.25;snap=true;
   }
   const startView=new URLSearchParams(location.search).get('vista');
-  visit(startView==='soportal'?views.porticos:startView==='glorieta'?views.glorieta:views.ayuntamiento);resize();addEventListener('resize',resize);
+  visit(startView==='soportal'?views.porticos:views[startView]||views.ayuntamiento);resize();addEventListener('resize',resize);
 
   function pass(x,z){
     if(x < -326 || x > 78 || z < -254 || z > 82 || !world.walkable(x,z))return false;
-    return [[0,0],[.26,0],[-.26,0],[0,.26],[0,-.26]].every(([dx,dz])=>!world.blocks(x+dx,z+dz));
+    return [[0,0],[.26,0],[-.26,0],[0,.26],[0,-.26]].every(([dx,dz])=>!world.blocks(x+dx,z+dz)&&!car.occupied(x+dx,z+dz));
   }
+
+  function toggleCar(){
+    if(!started||$('mapDialog').open||$('photosDialog').open)return;
+    if(car.driving()){
+      const point=car.exit(pass);
+      if(!point){
+        driveHelp.textContent=Math.abs(car.speed())>.48?'Frena para bajar.':'Acerca el coche a un sitio con espacio para bajar.';
+        return;
+      }
+      position.set(point[0],world.grade(...point),point[1]);
+      avatar.root.rotation.y=yaw;
+      avatar.resetTransition();
+      phase=0;
+      driveHelp.textContent='';
+    }else{
+      if(!car.nearby(position))return;
+      yaw=car.start();
+      steerView=0;
+      tilt=.18;
+      driveHelp.textContent=coarse?'Joystick para conducir · Pulsa Bajar para salir':'W/S acelerar y marcha atrás · A/D girar · Espacio frenar';
+    }
+    keys.clear();
+    shadow.visible=!car.driving();
+    avatar.root.visible=!car.driving();
+    for(const button of document.querySelectorAll('#visits button,[data-view]'))button.disabled=car.driving();
+    snap=true;
+  }
+  carAction.onclick=toggleCar;
 
   const mapBox={centre:[-134,-98],scale:1.55};
   function coordinate(target,x,z,view){
@@ -148,6 +183,7 @@ async function initialise() {
   const map=$('map');
   function openMap(){
     if($('mapDialog').open){$('mapDialog').close();return;}
+    car.pause();
     $('mapDialog').showModal();paintMap(map,mapBox,true);
   }
   map.addEventListener('click',e=>{
@@ -157,7 +193,7 @@ async function initialise() {
       const a=(x-map.width/2)/mapBox.scale+mapBox.centre[0],d=(z-map.height/2)/mapBox.scale+mapBox.centre[1];
       return inside(a,d,ring)&&!holes.some(h=>inside(a,d,h));
     }));
-    $('selection').textContent=chosen?(chosen.ref.startsWith('osm:')?'Huella OpenStreetMap · '+chosen.ref.slice(4):'Referencia catastral · '+chosen.ref+(chosen.floorSource?' · '+chosen.floors+' plantas según Catastro':'')):'Pulsa sobre una huella para ver su referencia catastral.';
+    $('selection').textContent=chosen?(chosen.ref.startsWith('osm:')?'Huella OpenStreetMap · '+chosen.ref.slice(4):(martiresBuildings[chosen.ref]?'Mártires '+martiresBuildings[chosen.ref].number+' · ':'Referencia catastral · ')+chosen.ref+(chosen.floorSource?' · '+chosen.floors+' plantas según Catastro':'')):'Pulsa sobre una huella para ver su referencia catastral.';
     paintMap(map,mapBox,true);
   });
   for(const view of Object.values(views)){
@@ -168,20 +204,23 @@ async function initialise() {
     $('photosDialog').close();visit(views[button.dataset.view]);
   };
   $('mapButton').onclick=$('miniButton').onclick=openMap;
-  $('photosButton').onclick=()=>$('photosDialog').showModal();
+  $('photosButton').onclick=()=>{car.pause();$('photosDialog').showModal();};
   $('start').disabled=false;$('start').textContent='Empezar el paseo →';
   $('start').onclick=()=>{started=true;$('welcome').close();};
   addEventListener('keydown',e=>{
+    if(e.code==='KeyE'&&!e.repeat){toggleCar();return;}
+    if(e.code==='Space'&&car.driving()&&started&&!$('mapDialog').open&&!$('photosDialog').open)e.preventDefault();
     if(e.code==='KeyM'&&!e.repeat&&!$('photosDialog').open){e.preventDefault();openMap();return;}
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
     keys.add(e.code);
   });
   addEventListener('keyup',e=>keys.delete(e.code));
-  addEventListener('blur',()=>{keys.clear();stick.set(0,0);});
+  addEventListener('blur',()=>{keys.clear();car.pause();stick.set(0,0);});
   canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
   canvas.addEventListener('pointermove',e=>{
     if(drag?.id!==e.pointerId)return;
-    yaw-=(e.clientX-drag.x)*.0046;tilt=T.MathUtils.clamp(tilt+(e.clientY-drag.y)*.0035,.02,.71);
+    if(car.driving())steerView=T.MathUtils.clamp(steerView-(e.clientX-drag.x)*.0046,-1.7,1.7);
+    else yaw-=(e.clientX-drag.x)*.0046;tilt=T.MathUtils.clamp(tilt+(e.clientY-drag.y)*.0035,.02,.71);
     drag.x=e.clientX;drag.y=e.clientY;
   });
   canvas.addEventListener('lostpointercapture',()=>{drag=null;});
@@ -206,7 +245,13 @@ async function initialise() {
       const f=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'))-stick.y;
       const s=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))+stick.x;
       const magnitude=Math.hypot(f,s);
-      if(magnitude>.06){
+      if(car.driving()){
+        car.update(dt,f,s,keys.has('Space'));
+        position.copy(car.root.position);
+        if(!drag)steerView=T.MathUtils.damp(steerView,0,2.1,dt);
+        const angle=car.heading()+steerView-yaw;
+        yaw+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-7*dt));
+      }else if(magnitude>.06){
         const move=(keys.has('ShiftLeft')||keys.has('ShiftRight')?5.55:2.35)*dt/Math.max(1,magnitude);
         const dx=(Math.sin(yaw)*f-Math.cos(yaw)*s)*move,dz=(Math.cos(yaw)*f+Math.sin(yaw)*s)*move;
         const x=position.x,z=position.z;
@@ -221,6 +266,7 @@ async function initialise() {
         }
       }
     }
+    if(!car.driving()){
     position.y=world.grade(position.x,position.z);
     avatar.root.position.copy(position);
     avatar.update(dt,speed,phase,{mode:'walk',grounded:true});
@@ -230,11 +276,13 @@ async function initialise() {
     const slopeZ=(world.grade(position.x,position.z+.14)-world.grade(position.x,position.z-.14))/.28;
     shadow.rotation.x=-Math.PI/2+Math.atan(slopeZ);
     shadow.rotation.y=Math.atan(slopeX);
-    focus.set(position.x,position.y+1.62,position.z);
-    let distance=zoom;
-    for(let d=.55;d<=zoom;d+=.3)if(world.blocks(position.x-Math.sin(yaw)*d,position.z-Math.cos(yaw)*d)){distance=Math.max(.4,d-.35);break;}
+    }
+    const following=car.driving();
+    focus.set(position.x,position.y+(following?1.32:1.62),position.z);
+    let distance=following?zoom+1.35:zoom;
+    for(let d=.55;d<=distance;d+=.3)if(world.blocks(position.x-Math.sin(yaw)*d,position.z-Math.cos(yaw)*d)){distance=Math.max(.4,d-.35);break;}
     const cameraX=position.x-Math.sin(yaw)*distance,cameraZ=position.z-Math.cos(yaw)*distance;
-    desired.set(cameraX,Math.max(position.y+1.61+tilt*distance,world.grade(cameraX,cameraZ)+1.08),cameraZ);
+    desired.set(cameraX,Math.max(position.y+(following?1.95:1.61)+tilt*distance,world.grade(cameraX,cameraZ)+1.08),cameraZ);
     if(snap||world.blocks(camera.position.x,camera.position.z)||Math.hypot(camera.position.x-position.x,camera.position.z-position.z)>distance+.65){
       camera.position.copy(desired);snap=false;
     }else{
@@ -247,10 +295,13 @@ async function initialise() {
     focus.y+=Math.min(.9,Math.max(-.9,world.grade(focus.x,focus.z)-position.y))+tilt*.82;
     camera.lookAt(focus);
     if(time-lastMap>180){
-      lastMap=time;$('place').textContent=world.streetAt(position.x,position.z)+' · '+Math.round(position.y+world.metresAboveSeaLevel)+' m';
+      lastMap=time;$('place').textContent=world.streetAt(position.x,position.z)+' · '+(following?Math.round(Math.abs(car.speed())*3.6)+' km/h':Math.round(position.y+world.metresAboveSeaLevel)+' m');
+      const hint=started&&(following||car.nearby(position))?(following?'Bajar del coche':'Conducir'):'';
+      if(hint!==cachedHint){carAction.hidden=!hint;carAction.textContent=(coarse?'':'E · ')+hint;cachedHint=hint;}
       paintMap($('mini'),{centre:[position.x,position.z],scale:2.55},false);
     }
-    if(!coarse&&Math.hypot(shadowAnchor.x-position.x,shadowAnchor.y-position.z)>25){
+    if(!coarse&&(Math.hypot(shadowAnchor.x-position.x,shadowAnchor.y-position.z)>25||(following&&time-lastShadow>180))){
+      lastShadow=time;
       shadowAnchor.set(position.x,position.z);
       sun.target.position.copy(position);
       sun.position.set(position.x-49,position.y+68,position.z-31);
