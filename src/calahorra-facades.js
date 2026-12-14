@@ -38,6 +38,7 @@ function cladding(f,width,threshold,block){
 
 export function frontage(f,width,height,index,threshold,onRoute,{block,arch},style){
   if(style==='apartment')return apartment(f,width,height,threshold,block);
+  if(style==='b5-najerilla')return b5Residential(f,width,height,index,threshold,block);
   if(style==='raso-white'||style==='raso-red')return plazaHouse(f,width,height,threshold,block,style);
   const bays=Math.max(1,Math.floor(width/(onRoute?2.55:2.9))),step=width/bays;
   const trim=['#d3c7b1','#bda485','#ddd0b6','#ab9073'][index%4];
@@ -81,6 +82,50 @@ export function frontage(f,width,height,index,threshold,onRoute,{block,arch},sty
       }
     }
   }
+}
+
+function b5Residential(f,width,height,index,threshold,block){
+  if(width<3.6)return frontage(f,width,height,index,threshold,false,{block,arch},null);
+  const palettes=[
+    {wall:'#e1d8c6',trim:'#f0e9da',base:'#918779',frame:'#4d514e'},
+    {wall:'#d7c8b3',trim:'#e9ddc9',base:'#876f5e',frame:'#51463e'},
+    {wall:'#c8c8bd',trim:'#e1dfd5',base:'#777971',frame:'#4b5352'},
+    {wall:'#d8c4ad',trim:'#ead7bd',base:'#906f59',frame:'#53443b'}
+  ];
+  const p=palettes[index%palettes.length], bays=Math.max(1,Math.floor(width/3.45)), step=width/bays;
+  block(f,0,height-.18,.12,width,.22,.28,p.trim);
+  for(let i=0;i<bays;i++){
+    const x=(i+.5)*step-width/2, bottom=threshold(x), w=Math.min(1.12,step*.42);
+    block(f,x,bottom+.23,.12,step-.04,.46,.24,p.base);
+    if(i===0&&width>7&&index%3!==1){
+      const doorW=Math.min(1.32,step*.54);
+      block(f,x,bottom+1.12,.17,doorW+.18,2.18,.16,p.trim);
+      block(f,x,bottom+1.10,.27,doorW,2.03,.06,'#55483d');
+      block(f,x,bottom+1.08,.31,doorW*.78,1.82,.025,index%2?'#5c675e':'#71513d');
+      for(let slat=0;slat<6;slat++)block(f,x,bottom+.34+slat*.25,.345,doorW*.76,.025,.02,'#a89170');
+      block(f,x+doorW*.34,bottom+1.06,.36,.045,.045,.035,'#c4a36a');
+    }else{
+      const doorW=Math.min(1.05,step*.52);
+      block(f,x,bottom+1.08,.18,doorW+.16,2.12,.15,p.trim);
+      block(f,x,bottom+1.07,.28,doorW,1.98,.06,index%2?'#58483b':'#3e4a46');
+      block(f,x,bottom+1.06,.32,doorW*.72,1.78,.025,index%3?'#765b42':'#4c6056');
+      block(f,x+doorW*.29,bottom+1.02,.35,.04,.05,.035,'#c4a36a');
+      if(step>3.9)windowBox(f,x+step*.29,bottom+1.55,.14,Math.min(.78,step*.22),1.08,p.trim,block,index%4===0?'shutter':'glass');
+    }
+  }
+  for(let y=4.18,floor=0;y<height-1.0;y+=2.78,floor++){
+    block(f,0,y-.91,.04,width,.10,.19,p.trim);
+    for(let i=0;i<bays;i++){
+      const x=(i+.5)*step-width/2,bottom=threshold(x),w=Math.min(1.14,step*.47);
+      const shutter=(index+floor+i)%4===0;
+      windowBox(f,x,bottom+y,.12,w,1.46,p.trim,block,shutter?'shutter':'glass');
+      if(floor===0||(floor===1&&(i+index)%2===0)){
+        balcony(f,x,bottom+y-.78,.65,Math.min(step*.72,1.62),block,p.base);
+      }
+    }
+  }
+  for(const sign of [-1,1])block(f,sign*(width*.5-.09),height*.5,.13,.16,height-.4,.18,p.trim);
+  block(f,0,height-.38,.18,width+.12,.18,.38,p.base);
 }
 
 function apartment(f,width,height,threshold,block){

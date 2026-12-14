@@ -1,11 +1,11 @@
-"""Build a separate Ayuntamiento–Parador–Valvanera blockout from OSM and IGN.
+"""Build the integrated Calahorra urban blockout from OSM and IGN.
 
 Usage:
   python src/generate-ampliacion.py work_osm.xml extension_dem.tif
 
 The inputs are OpenStreetMap XML for the corridor and the IGN MDT05 WCS GeoTIFF.
-Only the compact, corridor-filtered geometry and elevation grid are written to
-docs/sol62/data; the existing Raso scene and its source data are untouched.
+With --urban, include the complete built-up area inside BOUNDS. Geometry and
+elevation are merged into the existing map while its established core remains.
 """
 import json
 import math
@@ -44,7 +44,10 @@ ROUTE_LABELS = {
     "avenida_pilar": "Avenida del Pilar · conexión de barrio",
     "b5": "Sector B5 · malla residencial y calles de conexión",
 }
-BOUNDS = (-1150.0, 180.0, -1350.0, 130.0)  # Raso, Valvanera and all of Sector B5
+BOUNDS = (-2450.0, 1665.0, -1390.0, 2065.0)  # Calahorra's continuous urban area
+URBAN_HIGHWAYS = {"primary", "secondary", "tertiary", "residential", "living_street",
+                  "service", "unclassified", "pedestrian", "footway", "path",
+                  "cycleway", "steps"}
 
 
 def local(lat, lon):
@@ -63,6 +66,23 @@ def distance(p, a, b):
 
 def in_bounds(p):
     return BOUNDS[0] <= p[0] <= BOUNDS[1] and BOUNDS[2] <= p[1] <= BOUNDS[3]
+
+
+def clip_segment(a, b, bounds):
+    """Return the t range of a line segment inside a rectangle, if any."""
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    lo, hi = 0.0, 1.0
+    for p, q in ((-dx, a[0]-bounds[0]), (dx, bounds[1]-a[0]),
+                 (-dz, a[1]-bounds[2]),
+                 (dz, bounds[3]-a[1])):
+        if abs(p) < 1e-12:
+            if q < 0:return None
+            continue
+        t=q/p
+        if p<0:lo=max(lo,t)
+        else:hi=min(hi,t)
+        if lo>hi:return None
+    return lo,hi
 
 
 def parse_tiff(path):
@@ -115,7 +135,7 @@ def parse_tiff(path):
     return dict(origin=origin, step=step, size=[width, height], metresAboveSeaLevel=345, values=values)
 
 
-def main(osm_path, dem_path):
+def main(osm_path, dem_path, urban=False):
     root = ET.parse(osm_path).getroot()
     nodes = {n.get("id"): local(float(n.get("lat")), float(n.get("lon"))) for n in root.findall("node")}
     ways = {}
@@ -157,30 +177,35 @@ def main(osm_path, dem_path):
     for identity, (meta, pts) in ways.items():
         highway = meta.get("highway")
         closed = len(pts) >= 4 and pts[0] == pts[-1]
-        if highway and (not closed or meta.get("area") == "yes"):
+        if highway and (not closed or meta.get("area") == "yes") and (not urban or highway in URBAN_HIGHWAYS):
             clipped = []
             if not closed:
                 for a, b in zip(pts, pts[1:]):
-                    middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-                    if in_bounds(middle) and min(route_distance(a), route_distance(middle), route_distance(b)) < 105:
-                        if not clipped or clipped[-1] != a:
-                            clipped.append(a)
-                        clipped.append(b)
-                    elif clipped:
-                        if len(clipped) >= 2:
-                            roads.append(dict(
-                                osmId=identity, name=meta.get("name", ""), highway=highway,
-                                surface=meta.get("surface", ""), oneway=meta.get("oneway", ""),
-                                area=False, points=clipped,
-                            ))
-                        clipped = []
-                if len(clipped) >= 2:
-                    roads.append(dict(
-                        osmId=identity, name=meta.get("name", ""), highway=highway,
-                        surface=meta.get("surface", ""), oneway=meta.get("oneway", ""),
-                        area=False, points=clipped,
-                    ))
-            elif any(in_bounds(p) for p in pts) and min((route_distance(p) for p in pts), default=1e9) < 105:
+                    if urban:
+                        limits=clip_segment(a,b,BOUNDS)
+                        if limits:
+                            lo,hi=limits
+                            start=[round(a[k]+(b[k]-a[k])*lo,2) for k in range(2)]
+                            end=[round(a[k]+(b[k]-a[k])*hi,2) for k in range(2)]
+                            if not clipped or math.hypot(clipped[-1][0]-start[0],clipped[-1][1]-start[1])>.06:
+                                if len(clipped)>=2: roads.append(dict(osmId=identity,name=meta.get("name",""),highway=highway,surface=meta.get("surface",""),oneway=meta.get("oneway",""),area=False,points=clipped))
+                                clipped=[start]
+                            clipped.append(end)
+                        elif len(clipped)>=2:
+                            roads.append(dict(osmId=identity,name=meta.get("name",""),highway=highway,surface=meta.get("surface",""),oneway=meta.get("oneway",""),area=False,points=clipped))
+                            clipped=[]
+                    else:
+                        middle=[(a[0]+b[0])/2,(a[1]+b[1])/2]
+                        keep=in_bounds(middle) and min(route_distance(a),route_distance(middle),route_distance(b))<105
+                        if keep:
+                            if not clipped or clipped[-1]!=a: clipped.append(a)
+                            clipped.append(b)
+                        elif len(clipped)>=2:
+                            roads.append(dict(osmId=identity,name=meta.get("name",""),highway=highway,surface=meta.get("surface",""),oneway=meta.get("oneway",""),area=False,points=clipped))
+                            clipped=[]
+                if len(clipped)>=2:
+                    roads.append(dict(osmId=identity,name=meta.get("name",""),highway=highway,surface=meta.get("surface",""),oneway=meta.get("oneway",""),area=False,points=clipped))
+            elif any(in_bounds(p) for p in pts) and (urban or min((route_distance(p) for p in pts), default=1e9) < 105):
                 roads.append(dict(
                     osmId=identity, name=meta.get("name", ""), highway=highway,
                     surface=meta.get("surface", ""), oneway=meta.get("oneway", ""),
@@ -192,7 +217,7 @@ def main(osm_path, dem_path):
             centre = [sum(p[i] for p in ring) / len(ring) for i in range(2)]
             # The Raso's Catastro footprints are kept verbatim below.
             in_old_scene = old_bounds[0] <= centre[0] <= old_bounds[1] and old_bounds[2] <= centre[1] <= old_bounds[3]
-            if route_distance(centre) < 145 and not in_old_scene:
+            if (urban or route_distance(centre) < 145) and not in_old_scene and (not urban or in_bounds(centre)):
                 floors = meta.get("building:levels", "")
                 buildings.append(dict(
                     ref="osm:" + identity, name=meta.get("name", ""),
@@ -204,7 +229,7 @@ def main(osm_path, dem_path):
         if (meta.get("leisure") or meta.get("landuse") in {"grass", "meadow", "recreation_ground", "park"}) and closed and any(in_bounds(p) for p in pts):
             ring = pts[:-1]
             centre = [sum(p[i] for p in ring) / len(ring) for i in range(2)]
-            if route_distance(centre) < 100:
+            if urban or route_distance(centre) < 100:
                 areas.append(dict(osmId=identity, name=meta.get("name", ""), kind=meta.get("leisure", meta.get("landuse", "green")), ring=pts))
 
     places = []
@@ -213,7 +238,7 @@ def main(osm_path, dem_path):
         if not (meta.get("name") or meta.get("shop") or meta.get("amenity") or meta.get("tourism")):
             continue
         point = nodes.get(node.get("id"))
-        if point and in_bounds(point) and route_distance(point) < 100:
+        if point and in_bounds(point) and (urban or route_distance(point) < 100):
             places.append(dict(osmId=node.get("id"), name=meta.get("name", ""), point=point,
                                kind=meta.get("shop", meta.get("amenity", meta.get("tourism", "place")))))
 
@@ -226,6 +251,7 @@ def main(osm_path, dem_path):
             dict(id="valvanera-gallarza", name="Valvanera · llegada por General Gallarza", point=[-604, -575], route="gallarza"),
         ],
         routes={key: dict(label=ROUTE_LABELS[key], paths=value) for key, value in route_groups.items()},
+        coverage="urban" if urban else "corridor",
         roads=roads, areas=areas, buildings=buildings, places=places,
         attribution="OpenStreetMap contributors · ODbL 1.0",
     )
@@ -236,6 +262,6 @@ def main(osm_path, dem_path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        raise SystemExit("Uso: python src/generate-ampliacion.py <mapa-osm.xml> <mdt05-ign.tif>")
-    main(sys.argv[1], sys.argv[2])
+    if len(sys.argv) not in (3,4) or (len(sys.argv)==4 and sys.argv[3]!="--urban"):
+        raise SystemExit("Uso: python src/generate-ampliacion.py <mapa-osm.xml> <mdt05-ign.tif> [--urban]")
+    main(sys.argv[1], sys.argv[2], len(sys.argv)==4)

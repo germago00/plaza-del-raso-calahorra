@@ -20,6 +20,51 @@ def sample(grid, x, z):
     return round(a * (1 - fz) + b * fz)
 
 
+def segment_inside(a, b, bounds):
+    dx,dz=b[0]-a[0],b[1]-a[1]
+    lo,hi=0.0,1.0
+    for p,q in ((-dx,a[0]-bounds[0]),(dx,bounds[1]-a[0]),
+                (-dz,a[1]-bounds[2]),(dz,bounds[3]-a[1])):
+        if abs(p)<1e-12:
+            if q<0:return None
+            continue
+        t=q/p
+        if p<0:lo=max(lo,t)
+        else:hi=min(hi,t)
+        if lo>hi:return None
+    return lo,hi
+
+
+def outside_parts(points,bounds):
+    """Split a new road at the prior map edge so existing routes are untouched."""
+    parts=[]; current=[]
+    def flush():
+        nonlocal current
+        if len(current)>=2:parts.append(current)
+        current=[]
+    for a,b in zip(points,points[1:]):
+        inside=segment_inside(a,b,bounds)
+        pieces=[]
+        if inside is None:
+            mid=[(a[0]+b[0])/2,(a[1]+b[1])/2]
+            if not(bounds[0]<=mid[0]<=bounds[1] and bounds[2]<=mid[1]<=bounds[3]):pieces=[[a,b]]
+        else:
+            lo,hi=inside
+            at=lambda t:[round(a[k]+(b[k]-a[k])*t,2) for k in range(2)]
+            if lo>1e-7:pieces.append([a,at(lo)])
+            if hi<1-1e-7:pieces.append([at(hi),b])
+        if not pieces:
+            flush();continue
+        for i,piece in enumerate(pieces):
+            if current and math.hypot(current[-1][0]-piece[0][0],current[-1][1]-piece[0][1])<.06:
+                current.append(piece[-1])
+            else:
+                flush();current=piece.copy()
+            if i<len(pieces)-1:flush()
+    flush()
+    return parts
+
+
 def merge_elevation(base, extra, bounds):
     sx, sz = base["step"]
     old_x, old_z = base["origin"]
@@ -57,15 +102,21 @@ def main():
     elevation = json.loads(height_path.read_text(encoding="utf-8"))
     extra_elevation = json.loads(ext_height_path.read_text(encoding="utf-8"))
 
-    # Make the operation repeatable: discard only records created by this merge.
-    city["buildings"] = [b for b in city["buildings"] if not b.get("ref", "").startswith("osm-ext:")]
-    city["streets"] = [s for s in city["streets"] if not s.get("id", "").startswith("osm-ext:")]
+    # Keep every earlier OSM feature byte-for-byte; add only geometry beyond the
+    # current city bounds, so already tuned streets and buildings never shift.
+    previous_bounds=city.get("bounds",[-1150,180,-1350,130])
+    existing_building_ids={b.get("ref","").removeprefix("osm-ext:") for b in city["buildings"]}
     buildings = []
     for b in extra["buildings"]:
         if b.get("source") == "raso-catastro":
             continue
+        identity=b["ref"].removeprefix("osm:")
+        if identity in existing_building_ids:continue
+        ring=b["ring"][:-1]
+        centre=[sum(p[i] for p in ring)/len(ring) for i in range(2)]
+        if previous_bounds[0]<=centre[0]<=previous_bounds[1] and previous_bounds[2]<=centre[1]<=previous_bounds[3]:continue
         name = b.get("name", "")
-        buildings.append({"ref": "osm-ext:" + b["ref"].removeprefix("osm:"),
+        buildings.append({"ref": "osm-ext:" + identity,
                          "floors": b.get("floors"), "polygons": [[b["ring"]]],
                          "source": "OpenStreetMap", "name": name,
                          "landmark": "parador" if "parador" in name.lower() else ""})
@@ -73,16 +124,32 @@ def main():
 
     segment_counts = {}
     streets = []
+    for s in city["streets"]:
+        parts=s.get("id","").split(":")
+        if len(parts)>2 and parts[0]=="osm-ext":segment_counts[parts[1]]=max(segment_counts.get(parts[1],0),int(parts[2]))
     for road in extra["roads"]:
         if road.get("area") or len(road.get("points", [])) < 2:
             continue
         osm_id = road["osmId"]
-        segment_counts[osm_id] = segment_counts.get(osm_id, 0) + 1
-        streets.append({"id": f"osm-ext:{osm_id}:{segment_counts[osm_id]}",
-                        "name": road.get("name", ""), "points": road["points"],
-                        "area": False, "kind": road.get("highway", "residential"),
-                        "surface": road.get("surface", ""), "oneway": road.get("oneway", "")})
+        pieces=outside_parts(road["points"],previous_bounds)
+        for points in pieces:
+            segment_counts[osm_id]=segment_counts.get(osm_id,0)+1
+            streets.append({"id":f"osm-ext:{osm_id}:{segment_counts[osm_id]}",
+                            "name":road.get("name",""),"points":points,
+                            "area":False,"kind":road.get("highway","residential"),
+                            "surface":road.get("surface",""),"oneway":road.get("oneway","")})
     city["streets"].extend(streets)
+    areas=city.setdefault("areas",[])
+    existing_area_ids={a.get("id") for a in areas}
+    for area in extra.get("areas",[]):
+        ring=area.get("ring",[])[:-1]
+        if not ring:continue
+        centre=[sum(p[i] for p in ring)/len(ring) for i in range(2)]
+        if any(previous_bounds[0]<=p[0]<=previous_bounds[1] and previous_bounds[2]<=p[1]<=previous_bounds[3] for p in ring):continue
+        identity="osm-ext:"+area["osmId"]
+        if identity in existing_area_ids:continue
+        areas.append({"id":identity,"name":area.get("name",""),"kind":area.get("kind","green"),"ring":area["ring"]})
+        existing_area_ids.add(identity)
     city["bounds"] = extra["bounds"]
     city["attribution"] = "OpenStreetMap contributors · ODbL 1.0"
 
@@ -92,7 +159,8 @@ def main():
     for path in extra["routes"]["bebricio"]["paths"]:
         points = list(reversed(path["points"]))
         bebricio_points.extend(points if not bebricio_points else points[1:])
-    city["route"]["extendedRoutes"] = [
+    if not city["route"].get("extendedRoutes"):
+      city["route"]["extendedRoutes"] = [
         {"id": "parador", "label": "Parador · Paseo del Mercadal",
          "at": [-38, -501], "toward": [-34, -517], "points": parador_path},
         {"id": "valvanera-bebricio", "label": "Valvanera · por Bebricio",
@@ -105,7 +173,7 @@ def main():
          "at": [-463, -961], "toward": [-460, -1117],
          "streetIds": list(extra["routes"]["b5"]["paths"][i]["osmId"]
                             for i in range(len(extra["routes"]["b5"]["paths"])))},
-    ]
+      ]
 
     merged_height = merge_elevation(elevation, extra_elevation, extra["bounds"])
     city_path.write_text(json.dumps(city, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

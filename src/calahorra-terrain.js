@@ -20,7 +20,8 @@ export function makeTerrain(grid) {
   function base(parent,color,bounds) {
     const [minX,maxX,minZ,maxZ]=bounds||[-470,160,-408,147];
     const width=maxX-minX,depth=maxZ-minZ;
-    const geometry=new T.PlaneGeometry(width,depth,Math.ceil(width/6),Math.ceil(depth/6));
+    const spacing=Math.max(6,Math.ceil(Math.max(width,depth)/550));
+    const geometry=new T.PlaneGeometry(width,depth,Math.ceil(width/spacing),Math.ceil(depth/spacing));
     geometry.rotateX(-Math.PI/2);
     geometry.translate((minX+maxX)/2,-.15,(minZ+maxZ)/2);
     const positions=geometry.attributes.position;

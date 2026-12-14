@@ -66,6 +66,21 @@ function polygon(parent,rings,height,wall,roof,y=0) {
   mesh.position.y=y+height;mesh.castShadow=!!height;mesh.receiveShadow=true;
   parent.add(mesh);
 }
+function polygonBatch(rings,height,wall,roof,y,batches){
+  const geom=new T.ExtrudeGeometry(shape(rings),{depth:height,bevelEnabled:false});
+  geom.rotateX(Math.PI/2);geom.translate(0,y+height,0);
+  const points=rings[0],cx=points.reduce((sum,p)=>sum+p[0],0)/points.length,cz=points.reduce((sum,p)=>sum+p[1],0)/points.length;
+  const side=material(wall),cap=material(roof),key=`${side.id}:${cap.id}:${Math.floor(cx/250)}:${Math.floor(cz/250)}`;
+  if(!batches.has(key))batches.set(key,{side,cap,geometries:[]});
+  batches.get(key).geometries.push(geom);
+}
+function finishPolygonBatches(parent,batches){
+  for(const {side,cap,geometries} of batches.values()){
+    const geometry=mergeGeometries(geometries,true);
+    for(const g of geometries)g.dispose();
+    const mesh=new T.Mesh(geometry,[cap,side]);mesh.receiveShadow=true;parent.add(mesh);
+  }
+}
 function arch(parent,x,y,z,w,h,color) {
   const r=w/2, spring=h-r;
   const s=new T.Shape();
@@ -177,7 +192,7 @@ function joinFrontEdges(ring){
   return [...outline,outline[0]];
 }
 
-function homes(world,ring,height,index,walkable,buildingAt,base,grade,routeDistance,style,streetEntry,ref) {
+function homes(world,ring,height,index,walkable,buildingAt,base,grade,routeDistance,style,streetEntry,ref,specialRoad) {
   for(let i=1;i<ring.length;i++){
     const a=ring[i-1],b=ring[i],dx=b[0]-a[0],dz=b[1]-a[1],width=Math.hypot(dx,dz);
     if(width<(streetEntry?.style==='cajamar'?1.25:2.8))continue;
@@ -192,7 +207,11 @@ function homes(world,ring,height,index,walkable,buildingAt,base,grade,routeDista
     if(streetEntry&&relevantMartiresEdge(ref,a,b)){
       const curve=streetEntry.style==='cajamar'&&mx<-264.9;
       drawMartiresFacade(f,width,height,threshold,{...streetEntry,curve,returnSide:dx*dz<0},{block,arch});
-    }else frontage(f,width,height,index,threshold,routeDistance(mx,mz)<8,{block,arch},style);
+    }else {
+      const streetDistance=specialRoad?Math.min(...specialRoad.points.slice(1).map((p,j)=>projectSegment(mx,mz,specialRoad.points[j],p).distance)):Infinity;
+      const streetStyle=streetDistance<14?'b5-najerilla':style;
+      frontage(f,width,height,index,threshold,routeDistance(mx,mz)<8,{block,arch},streetStyle);
+    }
   }
 }
 function batchBoxes(world){
@@ -274,8 +293,19 @@ export function makeWorld(scene,data,elevation) {
   terrain.base(world,'#8e8272',data.bounds);
   const drivable=stone('#696966','#676762',1,1,1.3);
   const pedestrianPaving=stone('#aaa79d','#938f86',5,7,2.4);
+  const greenSurface=stone('#829077','#747f68',6,7,8);
   const priorityStreets=new Set(['rio cardenas','rio jubera','rio leza','rio linares','rio manzanares','rio najerilla','rio piqueras','rio portilla','rio urbion']);
   const streetKey=name=>String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/^calle\s+/,'').trim();
+  const najerillaRoad=roads.find(s=>streetKey(s.name)==='rio najerilla');
+  const najerillaBuildings=new Set();
+  if(najerillaRoad)for(const b of data.buildings){
+    if(!b.ref.startsWith('osm-ext:'))continue;
+    const points=b.polygons.flatMap(rings=>rings[0].slice(0,-1));
+    if(!points.length)continue;
+    const x=points.reduce((sum,p)=>sum+p[0],0)/points.length,z=points.reduce((sum,p)=>sum+p[1],0)/points.length;
+    const distance=Math.min(...najerillaRoad.points.slice(1).map((p,i)=>projectSegment(x,z,najerillaRoad.points[i],p).distance));
+    if(distance<37)najerillaBuildings.add(b.ref);
+  }
   const layer=(ring,mat,y)=>terrain.surface(new T.ShapeGeometry(shape([ring])),mat,y);
 
   for(const s of roads)for(let i=1;i<s.points.length;i++){
@@ -288,6 +318,7 @@ export function makeWorld(scene,data,elevation) {
     const surface=priorityStreets.has(streetKey(s.name))?pedestrianPaving:drivable;
     layer([point(a,-half,-.26),point(b,-half,.26),point(b,half,.26),point(a,half,-.26)],surface,-.045);
   }
+  for(const area of data.areas||[])if(area.ring?.length>=4)layer([area.ring],greenSurface,-.06);
   const paving=stone('#a2a19e','#807c76',6,6,3.4);
   layer(plaza,paving,.008);
   const strip=stone('#c6b598','#a99c83',4,7,5.6);
@@ -300,6 +331,7 @@ export function makeWorld(scene,data,elevation) {
   }
   const brick=stone('#a66a47','#9c795d',8,16,2.4),ashlar=stone('#af9069','#91785a',5,9,3.6);
   const stucco=paint.map(color=>stone(color,color,3,3,4.4));
+  const coarseBuildings=new Map(),fineBounds=[-1150,180,-1350,130];
   data.buildings.forEach((b,index)=>{
     if(b===hallBuilding)return;
     const landmark=b.landmark|| (b.ref==='5840028WM8854S'?'church':b.ref==='5539343WM8853N'?'market':'');
@@ -313,13 +345,18 @@ export function makeWorld(scene,data,elevation) {
       const levels=ring.map(([x,z])=>grade(x,z)).sort((a,b)=>a-b);
       const base=levels[Math.floor(levels.length/2)];
       const foundation=levels[0]-.45;
-      const wall=surveyed?.wall?material(surveyed.wall):streetEntry?.style==='brick'?brick:streetEntry?material(streetEntry.wall):landmark==='parador'?brick:landmark==='church'?ashlar:
+      const b5Walls=['#e1d8c6','#d7c8b3','#c8c8bd','#d8c4ad'];
+      const wall=surveyed?.wall?material(surveyed.wall):streetEntry?.style==='brick'?brick:streetEntry?material(streetEntry.wall):najerillaBuildings.has(b.ref)?material(b5Walls[index%b5Walls.length]):landmark==='parador'?brick:landmark==='church'?ashlar:
         landmark==='market'||index%6===0||floors>=6?brick:stucco[index%paint.length];
-      polygon(world,rings,height+base-foundation,wall,index%3?'#875942':'#9e674a',foundation);
+      const centre=ring.slice(0,-1).reduce((p,v)=>[p[0]+v[0]/(ring.length-1),p[1]+v[1]/(ring.length-1)],[0,0]);
+      const coarse=b.ref.startsWith('osm-ext:')&&!(centre[0]>=fineBounds[0]&&centre[0]<=fineBounds[1]&&centre[1]>=fineBounds[2]&&centre[1]<=fineBounds[3]);
+      if(coarse)polygonBatch(rings,height+base-foundation,wall,material(index%3?'#875942':'#9e674a'),foundation,coarseBuildings);
+      else polygon(world,rings,height+base-foundation,wall,index%3?'#875942':'#9e674a',foundation);
       const style=b.ref==='5840001WM8854S'?'raso-red':b.ref==='5640917WM8854S'?'raso-white':floors>=6?'apartment':null;
-      if((!landmark||landmark==='parador')&&!surveyed)homes(world,joinFrontEdges(ring),height,index,walkable,buildingAt,base,grade,routeDistance,style,streetEntry,b.ref);
+      if(!coarse&&(!landmark||landmark==='parador')&&!surveyed)homes(world,joinFrontEdges(ring),height,index,walkable,buildingAt,base,grade,routeDistance,style,streetEntry,b.ref,najerillaBuildings.has(b.ref)?najerillaRoad:null);
     }
   });
+  finishPolygonBatches(world,coarseBuildings);
   const tools={block,stone,material,facade,arch,shape,terrain,grade};
   if(hallBuilding)buildTownHall(world,hallBuilding,hall,{...tools,polygon});
   for(const entry of Object.values(historicFronts))entry.draw(world,tools);
