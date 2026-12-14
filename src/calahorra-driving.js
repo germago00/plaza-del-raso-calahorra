@@ -63,8 +63,9 @@ export function createDriving({car,grade,canDrive,blocks=()=>false}){
     const left=grade(...localPoint(ax,az,heading,-.72,0)),right=grade(...localPoint(ax,az,heading,.72,0));
     root.position.set(ax,(front+rear+left+right)*.25+.023,az);
     root.rotation.set(clamp(-Math.atan2(front-rear,2.23),-.16,.16),heading,clamp(Math.atan2(right-left,1.44),-.10,.10),'YXZ');
+    const steeringLimit=1/(1+Math.abs(speed)*.085);
     for(const {steering,hub,front} of wheels){
-      steering.rotation.y=front?turn*limit:0;
+      steering.rotation.y=front?turn*steeringLimit:0;
       hub.rotation.x+=distance/.333;
     }
   }
