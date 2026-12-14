@@ -273,6 +273,9 @@ export function makeWorld(scene,data,elevation) {
   const walkable=(x,z)=>hall.walkable(x,z)||glorieta.walkable(x,z)||inside(x,z,plaza)||inside(x,z,data.route.mercadal)||roads.some(s=>near(s,x,z,surfacedIds.has(s.id)?5.6:s.id.startsWith('osm-ext:')?Math.max(1.7,s.width*.55):2.4))||(x<-27&&x>-43&&z>7&&z<32);
   terrain.base(world,'#8e8272',data.bounds);
   const drivable=stone('#696966','#676762',1,1,1.3);
+  const pedestrianPaving=stone('#aaa79d','#938f86',5,7,2.4);
+  const priorityStreets=new Set(['rio cardenas','rio jubera','rio leza','rio linares','rio manzanares','rio najerilla','rio piqueras','rio portilla','rio urbion']);
+  const streetKey=name=>String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/^calle\s+/,'').trim();
   const layer=(ring,mat,y)=>terrain.surface(new T.ShapeGeometry(shape([ring])),mat,y);
 
   for(const s of roads)for(let i=1;i<s.points.length;i++){
@@ -282,7 +285,8 @@ export function makeWorld(scene,data,elevation) {
     const half=s.width/2;
     const point=(p,offset,end)=>[p[0]+(dx*end-dz*offset)/length,p[1]+(dz*end+dx*offset)/length];
     if(surfacedIds.has(s.id))continue;
-    layer([point(a,-half,-.26),point(b,-half,.26),point(b,half,.26),point(a,half,-.26)],drivable,-.045);
+    const surface=priorityStreets.has(streetKey(s.name))?pedestrianPaving:drivable;
+    layer([point(a,-half,-.26),point(b,-half,.26),point(b,half,.26),point(a,half,-.26)],surface,-.045);
   }
   const paving=stone('#a2a19e','#807c76',6,6,3.4);
   layer(plaza,paving,.008);
@@ -364,7 +368,11 @@ export function makeWorld(scene,data,elevation) {
   const canDrive=(x,z)=>x>minX&&x<maxX&&z>minZ&&z<maxZ&&isRoad(x,z)&&!blocks(x,z);
   terrain.finish(world);
   batchBoxes(world);
-  const extendedRouteRoads=(data.route.extendedRoutes||[]).map(r=>({name:r.label,points:r.points,width:2.8}));
+  const extendedRoutes=data.route.extendedRoutes||[];
+  const extendedRouteRoads=extendedRoutes.filter(r=>Array.isArray(r.points)&&r.points.length>1)
+    .map(r=>({name:r.label,points:r.points,width:2.8}));
+  const extendedIds=new Set(extendedRoutes.flatMap(r=>r.streetIds||[]));
+  for(const s of roads)if(extendedIds.has(s.id.split(':')[1]))extendedRouteRoads.push({name:s.name,points:s.points,width:2.4});
   return {plaza,roads,walkable,blocks,canDrive,car:route.car,grade,animate:route.animate,metresAboveSeaLevel:terrain.zero,routeRoads:[...route.routeRoads,...extendedRouteRoads],island:route.island,
     streetAt:(x,z)=>inside(x,z,plaza)?'Plaza del Raso':
       Math.hypot(x+292,z+199)<31?'Glorieta de Quintiliano':

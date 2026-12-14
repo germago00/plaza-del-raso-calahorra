@@ -28,6 +28,13 @@ ROUTE_WAYS = {
     "gallarza": ("4306617",),
     "valvanera": ("4333454", "8139686", "117065302"),
     "avenida_pilar": ("4306619",),
+    # Residential grid of Sector B5 and its adjoining approach streets.
+    "b5": ("22977220", "22977221", "24285171", "25535656", "25560946",
+           "25560976", "25560977", "25561116", "25561117", "25561136",
+           "25561137", "25561138", "25561139", "248604094", "248604095",
+           "361070749", "361070750", "843142085", "843142087", "23615589",
+           "41856357", "24285170", "4357436", "539114760", "4333409",
+           "500325110", "1305953477"),
 }
 ROUTE_LABELS = {
     "parador": "Paseo del Mercadal → Parador",
@@ -35,8 +42,9 @@ ROUTE_LABELS = {
     "gallarza": "Ayuntamiento → General Gallarza → Valvanera",
     "valvanera": "Avenida de Valvanera · ambos márgenes",
     "avenida_pilar": "Avenida del Pilar · conexión de barrio",
+    "b5": "Sector B5 · malla residencial y calles de conexión",
 }
-BOUNDS = (-1150.0, 180.0, -850.0, 130.0)  # includes the existing Raso block
+BOUNDS = (-1150.0, 180.0, -1350.0, 130.0)  # Raso, Valvanera and all of Sector B5
 
 
 def local(lat, lon):

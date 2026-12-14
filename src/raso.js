@@ -27,8 +27,9 @@ const views={
   parador:{label:'Parador · Paseo del Mercadal',at:[-38,-501],toward:[-34,-517]},
   valvaneraBebricio:{label:'Valvanera · por Bebricio',at:[-687,-484],toward:[-693,-490]},
   valvaneraGallarza:{label:'Valvanera · por General Gallarza',at:[-600,-574],toward:[-604,-579]},
+  sectorB5:{label:'Barrio B5 · Río Oja',at:[-463,-961],toward:[-460,-1117]},
 };
-const mouths=['Calle Grande','Calle Coliceo','Calle Mayor','Calle Santiago','Calle Angel Olivan','Calle Toriles','Calle Casa Santa'];
+const mouths=['Calle Grande','Calle Coliceo','Calle Mayor','Calle Santiago','Calle Angel Olivan','Calle Toriles','Calle Casa Santa','Calle Río Oja','Calle Río Alhama','Calle Río Iregua','Calle Río Tirón','Calle Río Cárdenas','Calle Río Jubera','Calle Río Leza','Calle Río Linares','Calle Río Manzanares','Calle Río Najerilla','Calle Río Piqueras','Calle Río Portilla','Calle Río Urbión'];
 
 function contactShadow(scene){
   const source=document.createElement('canvas');
@@ -140,7 +141,7 @@ async function initialise() {
   }
   carAction.onclick=toggleCar;
 
-  const mapBox={centre:[-405,-350],scale:.5};
+  const mapBox={centre:[-485,-600],scale:.36};
   function coordinate(target,x,z,view){
     return [target.width/2+(x-view.centre[0])*view.scale,target.height/2+(z-view.centre[1])*view.scale];
   }
@@ -174,7 +175,7 @@ async function initialise() {
         const [x,z]=coordinate(target,...p,view);
         c.strokeText(s.name,x+3,z-3);c.fillText(s.name,x+3,z-3);
       }
-      for(const [text,x,z] of [['Ayuntamiento',-320,-230],['Glorieta de Quintiliano',-307,-186],['Calle Mártires',-234,-153],['Calle Grande',-105,-44],['El Raso',0,1],['Parador',-38,-501],['Valvanera · Bebricio',-687,-484],['Valvanera · Gallarza',-600,-574]]){
+      for(const [text,x,z] of [['Ayuntamiento',-320,-230],['Glorieta de Quintiliano',-307,-186],['Calle Mártires',-234,-153],['Calle Grande',-105,-44],['El Raso',0,1],['Parador',-38,-501],['Valvanera · Bebricio',-687,-484],['Valvanera · Gallarza',-600,-574],['Barrio B5',-463,-961]]){
         const [u,v]=coordinate(target,x,z,view);
         c.strokeText(text,u,v);c.fillText(text,u,v);
       }

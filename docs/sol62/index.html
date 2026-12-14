@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#e9e2d3">
 <title>Del Ayuntamiento al Raso · Calahorra</title>
-<link rel="stylesheet" href="./raso.css?v=mercadal-valvanera-1">
-<script type="module" src="./game.js?v=mercadal-valvanera-1"></script>
+<link rel="stylesheet" href="./raso.css?v=b5-integrado-1">
+<script type="module" src="./game.js?v=b5-integrado-1"></script>
 </head>
 <body>
-<canvas id="scene" aria-label="Paseo en tercera persona por el centro de Calahorra"></canvas>
+<canvas id="scene" aria-label="Paseo en tercera persona por Calahorra"></canvas>
 <header><div class="brand"><strong>Calahorra</strong><small>CALAHORRA · RECONSTRUCCIÓN 3D</small></div>
 <nav><button id="mapButton">Mapa</button><button id="photosButton">Fotos y fuentes</button><a href="../">Maqueta anterior ↗</a></nav></header>
 <output id="place">Ayuntamiento</output>
@@ -19,14 +19,14 @@
 <div id="joystick" aria-label="Control táctil de movimiento"><i></i></div>
 <dialog id="welcome" open>
 <p class="eyebrow">CASCO HISTÓRICO DE CALAHORRA</p>
-<h1>Recorre el centro de Calahorra</h1>
-<p>Explora el Raso, el Ayuntamiento, el Paseo del Mercadal hasta el Parador y dos recorridos hacia Valvanera por Bebricio y General Gallarza. Abre el mapa para elegir tu destino.</p>
+<h1>Recorre Calahorra</h1>
+<p>Explora el Raso, el Ayuntamiento, el Paseo del Mercadal hasta el Parador, los recorridos hacia Valvanera y las calles del barrio B5. Abre el mapa para elegir tu destino.</p>
 <label class="visitorChoice">Personaje <select id="visitor"><option value="man">Hombre</option><option value="woman">Mujer</option></select></label>
 <button id="start" autofocus disabled>Preparando el paseo…</button>
 <p id="loadError" role="status"></p>
 </dialog>
 <dialog id="mapDialog"><form method="dialog"><button class="close" aria-label="Cerrar mapa">×</button></form>
-<h2>Mapa del centro de Calahorra</h2><canvas id="map" width="660" height="540" aria-label="Mapa de calles y edificios"></canvas><p id="selection" aria-live="polite">Pulsa sobre una huella para ver su referencia catastral.</p>
+<h2>Mapa de Calahorra</h2><canvas id="map" width="660" height="540" aria-label="Mapa de calles y edificios"></canvas><p id="selection" aria-live="polite">Pulsa sobre una huella para ver su referencia catastral.</p>
 <div class="visits" id="visits"></div>
 <small>Huellas · Dirección General del Catastro. Calles · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Relieve MDT05 · <a href="https://datos.gob.es/es/catalogo/e00125901-spaignmdt05">IGN, CC BY 4.0</a>.</small>
 </dialog>

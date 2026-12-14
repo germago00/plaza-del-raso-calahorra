@@ -101,6 +101,10 @@ def main():
         {"id": "valvanera-gallarza", "label": "Valvanera · por General Gallarza",
          "at": [-600, -574], "toward": [-604, -579],
          "points": extra["routes"]["gallarza"]["paths"][0]["points"]},
+        {"id": "sector-b5", "label": "Barrio B5 · Río Oja",
+         "at": [-463, -961], "toward": [-460, -1117],
+         "streetIds": list(extra["routes"]["b5"]["paths"][i]["osmId"]
+                            for i in range(len(extra["routes"]["b5"]["paths"])))},
     ]
 
     merged_height = merge_elevation(elevation, extra_elevation, extra["bounds"])
