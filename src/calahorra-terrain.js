@@ -17,10 +17,12 @@ export function makeTerrain(grid) {
     return T.MathUtils.lerp(T.MathUtils.lerp(samples[i],samples[i+1],s),
       T.MathUtils.lerp(samples[i+cols],samples[i+cols+1],s),t)-zero;
   }
-  function base(parent,color) {
-    const geometry=new T.PlaneGeometry(630,555,252,222);
+  function base(parent,color,bounds) {
+    const [minX,maxX,minZ,maxZ]=bounds||[-470,160,-408,147];
+    const width=maxX-minX,depth=maxZ-minZ;
+    const geometry=new T.PlaneGeometry(width,depth,Math.ceil(width/6),Math.ceil(depth/6));
     geometry.rotateX(-Math.PI/2);
-    geometry.translate(-155,-.15,-131);
+    geometry.translate((minX+maxX)/2,-.15,(minZ+maxZ)/2);
     const positions=geometry.attributes.position;
     for(let i=0;i<positions.count;i++){
       positions.setY(i,positions.getY(i)+height(positions.getX(i),positions.getZ(i)));

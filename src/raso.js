@@ -24,6 +24,9 @@ const views={
   plaza:{label:'Plaza',at:[-17,5],toward:[29,-2]},
   santiago:{label:'Santiago',at:[8,2],toward:[30,-2]},
   abastos:{label:'Abastos',at:[-30,18],toward:[-39,27]},
+  parador:{label:'Parador · Paseo del Mercadal',at:[-38,-501],toward:[-34,-517]},
+  valvaneraBebricio:{label:'Valvanera · por Bebricio',at:[-687,-484],toward:[-693,-490]},
+  valvaneraGallarza:{label:'Valvanera · por General Gallarza',at:[-600,-574],toward:[-604,-579]},
 };
 const mouths=['Calle Grande','Calle Coliceo','Calle Mayor','Calle Santiago','Calle Angel Olivan','Calle Toriles','Calle Casa Santa'];
 
@@ -65,7 +68,7 @@ async function initialise() {
   renderer.shadowMap.type=T.PCFShadowMap;
   renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.13;
-  const scene=new T.Scene();scene.background=new T.Color('#adc9dd');scene.fog=new T.Fog('#b9cdd7',86,176);
+  const scene=new T.Scene();scene.background=new T.Color('#adc9dd');scene.fog=new T.Fog('#b9cdd7',220,1050);
   scene.add(new T.HemisphereLight('#e4edf7','#9c8565',1.85));
   const sun=new T.DirectionalLight('#fff0d9',2.45);
   sun.position.set(-49,68,-31);sun.castShadow=true;
@@ -73,7 +76,7 @@ async function initialise() {
   sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.05;sun.shadow.bias=-.0002;scene.add(sun);
   const world=makeWorld(scene,mapData,elevation);
   scene.add(sun.target);
-  const camera=new T.PerspectiveCamera(57,1,.12,230);
+  const camera=new T.PerspectiveCamera(57,1,.12,1350);
   const avatar=createAvatar({ground:world.grade,look:look.value,realistic:true});
   scene.add(avatar.root);
   look.onchange=()=>{
@@ -104,7 +107,8 @@ async function initialise() {
   visit(startView==='soportal'?views.porticos:views[startView]||views.ayuntamiento);resize();addEventListener('resize',resize);
 
   function pass(x,z){
-    if(x < -326 || x > 78 || z < -254 || z > 82 || !world.walkable(x,z))return false;
+    const [minX,maxX,minZ,maxZ]=mapData.bounds||[-326,78,-254,82];
+    if(x < minX || x > maxX || z < minZ || z > maxZ || !world.walkable(x,z))return false;
     return [[0,0],[.26,0],[-.26,0],[0,.26],[0,-.26]].every(([dx,dz])=>!world.blocks(x+dx,z+dz)&&!car.occupied(x+dx,z+dz));
   }
 
@@ -136,7 +140,7 @@ async function initialise() {
   }
   carAction.onclick=toggleCar;
 
-  const mapBox={centre:[-134,-98],scale:1.55};
+  const mapBox={centre:[-405,-350],scale:.5};
   function coordinate(target,x,z,view){
     return [target.width/2+(x-view.centre[0])*view.scale,target.height/2+(z-view.centre[1])*view.scale];
   }
@@ -170,7 +174,7 @@ async function initialise() {
         const [x,z]=coordinate(target,...p,view);
         c.strokeText(s.name,x+3,z-3);c.fillText(s.name,x+3,z-3);
       }
-      for(const [text,x,z] of [['Ayuntamiento',-320,-230],['Glorieta de Quintiliano',-307,-186],['Calle Mártires',-234,-153],['Calle Grande',-105,-44],['El Raso',0,1]]){
+      for(const [text,x,z] of [['Ayuntamiento',-320,-230],['Glorieta de Quintiliano',-307,-186],['Calle Mártires',-234,-153],['Calle Grande',-105,-44],['El Raso',0,1],['Parador',-38,-501],['Valvanera · Bebricio',-687,-484],['Valvanera · Gallarza',-600,-574]]){
         const [u,v]=coordinate(target,x,z,view);
         c.strokeText(text,u,v);c.fillText(text,u,v);
       }
