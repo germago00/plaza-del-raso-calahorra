@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {addRoute} from './calahorra-route.js';
+import {makeGlorietaSite} from './calahorra-glorieta.js';
 import {buildTownHall,HALL_REF,makeTownHallSite} from './calahorra-town-hall.js';
 import {makeStreetGrade,surfacedIds} from './calahorra-streets.js';
 import {makeTerrain,projectSegment} from './calahorra-terrain.js';
@@ -245,7 +246,8 @@ export function makeWorld(scene,data,elevation) {
   const terrain=makeTerrain(elevation);
   const streetGrade=makeStreetGrade(roads,terrain.height);
   const hall=makeTownHallSite(data,streetGrade);
-  const grade=hall.grade;
+  const glorieta=makeGlorietaSite(data,roads,hall,hall.grade);
+  const grade=glorieta.grade;
   const buildingAt=(x,z)=>(tiles.get(Math.floor(x/tileSize)+','+Math.floor(z/tileSize))||[]).some(({rings:[r,...holes],hall:isHall})=>{
     if(!inside(x,z,r)||holes.some(h=>inside(x,z,h)))return false;
     return !isHall||hall.local(x,z)[1]<=hall.rear;
@@ -260,7 +262,7 @@ export function makeWorld(scene,data,elevation) {
   const propAt=(props,x,z)=>props.some(([a,b,r])=>(x-a)**2+(z-b)**2<r*r);
   const blocks=(x,z)=>buildingAt(x,z)||hall.blocks(x,z)||propAt(furnitureCollisions,x,z)||(route&&(inside(x,z,route.island)||
     propAt(route.props,x,z)))||false;
-  const walkable=(x,z)=>hall.walkable(x,z)||inside(x,z,plaza)||inside(x,z,data.route.mercadal)||roads.some(s=>near(s,x,z,surfacedIds.has(s.id)?5.6:2.4))||(x<-27&&x>-43&&z>7&&z<32);
+  const walkable=(x,z)=>hall.walkable(x,z)||glorieta.walkable(x,z)||inside(x,z,plaza)||inside(x,z,data.route.mercadal)||roads.some(s=>near(s,x,z,surfacedIds.has(s.id)?5.6:2.4))||(x<-27&&x>-43&&z>7&&z<32);
   terrain.base(world,'#8e8272');
   const drivable=stone('#696966','#676762',1,1,1.3);
   const layer=(ring,mat,y)=>terrain.surface(new T.ShapeGeometry(shape([ring])),mat,y);
@@ -346,7 +348,7 @@ export function makeWorld(scene,data,elevation) {
     for(let i=-2;i<=2;i++)block(g,0,.56,i*.082,1.9,.065,.069,'#805747');
     for(const offset of [-.78,-.39,0,.39,.78])furnitureCollisions.push([x+Math.cos(.42)*offset,z-Math.sin(.42)*offset,.33]);
   }
-  route=addRoute(world,data,roads,buildingAt,tools);
+  route=addRoute(world,data,roads,buildingAt,tools,glorieta,hall);
   terrain.finish(world);
   batchBoxes(world);
   return {plaza,roads,walkable,blocks,grade,animate:route.animate,metresAboveSeaLevel:terrain.zero,routeRoads:route.routeRoads,island:route.island,

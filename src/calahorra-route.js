@@ -1,14 +1,14 @@
 import * as T from 'three';
+import {addParkedCar,buildGlorieta} from './calahorra-glorieta.js';
 import {curbHeight,streetSection,surfacedIds} from './calahorra-streets.js';
 
-export function addRoute(world, data, roads, blocks, tools) {
+export function addRoute(world, data, roads, blocks, tools, glorieta, hall) {
   const {block, stone, material, facade, arch, shape, terrain, grade} = tools;
-  const {fountain, mercadal, ids} = data.route;
+  const {mercadal, ids} = data.route;
   const dark = stone('#827e75','#67645d',8,9,2.1);
   const light = stone('#b4aea2','#979184',5,8,2.1);
   const parking = stone('#90867c','#70685e',6,11,2.25);
   const pavers = stone('#a59c8c','#81796a',5,8,2.4);
-  const cream = '#bc9f74';
   const props = [];
   const roundedMeshes = new Map();
   const ball = new T.SphereGeometry(1,10,7);
@@ -89,11 +89,7 @@ export function addRoute(world, data, roads, blocks, tools) {
     ground([point(a,from,-.45),point(b,from,.45),point(b,to,.45),point(a,to,-.45)],y,mat,profile);
   }
 
-  const junction=[-292,-199];
-  const ring=roads.filter(s=>ids.slice(0,2).includes(s.id)).flatMap(s=>s.points);
-  const island=ring.map(p=>junction.map((v,i)=>v+(p[i]-v)*.76));
-  ground(island,.13,material('#78945a'));
-  ground(ring.map(p=>junction.map((v,i)=>v+(p[i]-v)*.81)),.076,light);
+  const {island}=glorieta;
   ground(mercadal,.025,pavers);
   for(let i=0;i<14;i++){
     const z=-238-i*4;
@@ -102,58 +98,8 @@ export function addRoute(world, data, roads, blocks, tools) {
     tree(x,z);
     if(i%3===0)bench([x+2.2,z-1],[.68,-.73]);
   }
-  const fountainCentre=[-293.9,-195.4];
-  const waterBase=terrain.height(...fountainCentre);
-  ground(fountain,.48,new T.MeshStandardMaterial({color:'#557b77', roughness:.25, metalness:.16}),()=>waterBase);
-  for(let i=1;i<fountain.length;i++){
-    const [a,b]=[fountain[i-1],fountain[i]];
-    const f=facade(world,a,b,waterBase);
-    block(f,0,.01,0,Math.hypot(a[0]-b[0],a[1]-b[1])+.11,1.12,.30,'#b4a58c');
-    block(f,0,.61,0,Math.hypot(a[0]-b[0],a[1]-b[1])+.11,.13,.42,cream);
-  }
-  const water=new T.MeshPhysicalMaterial({color:'#c7e9e9',transparent:true,opacity:.48,roughness:.17,depthWrite:false});
-  const jets=[];
-  for(let i=0;i<12;i++){
-    const a=i*Math.PI/6,x=fountainCentre[0]+Math.cos(a)*3.65,z=fountainCentre[1]+Math.sin(a)*3.7;
-    const path=new T.QuadraticBezierCurve3(new T.Vector3(x,waterBase+.47,z),
-      new T.Vector3(x-.2,waterBase+2.9+(i%3)*.4,z),new T.Vector3(x-.52,waterBase+.46,z+.42));
-    world.add(new T.Mesh(new T.TubeGeometry(path,12,.028,5),water));
-    jets.push({x,z,velocity:4.65+(i%3)*.65});
-  }
-  const droplets=new Float32Array(jets.length*13*3),geometry=new T.BufferGeometry();
-  const positions=new T.BufferAttribute(droplets,3).setUsage(T.DynamicDrawUsage);
-  geometry.setAttribute('position',positions);
-  geometry.boundingSphere=new T.Sphere(new T.Vector3(fountainCentre[0],waterBase+1.5,fountainCentre[1]),7);
-  const spray=new T.Points(geometry,new T.PointsMaterial({color:'#e4eeed',size:.062,transparent:true,opacity:.66,depthWrite:false}));
-  world.add(spray);
-  function animate(seconds,viewer){
-    spray.visible=Math.hypot(viewer.x-fountainCentre[0],viewer.z-fountainCentre[1])<75;
-    if(!spray.visible)return;
-    for(let i=0;i<jets.length;i++){
-      const {x,z,velocity}=jets[i];
-      for(let j=0;j<13;j++){
-        const t=((seconds*.85+j/13+i*.097)%1)*2*velocity/9.81, at=(i*13+j)*3;
-        droplets[at]=x-t*.28+Math.sin(j*8.6+i)*.15*t;
-        droplets[at+1]=waterBase+.5+velocity*t-4.905*t*t;
-        droplets[at+2]=z+t*.21+Math.cos(j*7.9)*.13*t;
-      }
-    }
-    positions.needsUpdate=true;
-  }
-  for(let i=0;i<48;i++){
-    const a=i*Math.PI/24,x=junction[0]+12.7*Math.cos(a),z=junction[1]+12.15*Math.sin(a);
-    const floor=terrain.height(x,z);
-    rounded(x,floor+.22,z,.83,.3,.74,'#627e4a');
-    for(let k=0;k<3;k++)rounded(x+(k-1)*.3,floor+.46,z+Math.sin(k+i)*.37,.11,.08,.105,i%2?'#bd4f47':'#ece9d6');
-  }
-  const statue=[-282.8,-207.7];
-  const statueBase=terrain.height(...statue);
-  block(world,statue[0],statueBase+.46,statue[1],1.6,.92,1.64,'#988d72');
-  block(world,statue[0],statueBase+1.35,statue[1],1.1,1.4,1.13,cream);
-  block(world,statue[0],statueBase+2.08,statue[1],1.36,.18,1.35,'#ad9d7f');
-  rounded(statue[0],statueBase+2.85,statue[1],.38,.75,.32,'#c3b397');
-  rounded(statue[0]+.12,statueBase+3.54,statue[1],.18,.21,.17,'#c3b397');
-  for(let i=0;i<5;i++)rounded(statue[0]-.27+i*.12,statueBase+2.69,statue[1]+.20,.09,.48,.18,'#b6a78b');
+  const animate=buildGlorieta(world,data,glorieta,hall,tools,props);
+  addParkedCar(world,hall,grade,material,block,props);
 
   for(const s of roads.filter(s=>surfacedIds.has(s.id))){
     let spacing=8, counter=0;

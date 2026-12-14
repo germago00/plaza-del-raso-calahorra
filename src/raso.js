@@ -15,7 +15,7 @@ const views={
   porticos:{label:'Soportal del Ayuntamiento',at:[-308.10,-223.00],toward:[-303.21,-228.00]},
   cavas:{label:'Cruce de Cavas',at:[-148.0,-90.0],toward:[-104,-59]},
   sol:{label:'Cruce del Sol',at:[-112.5,-65.25],toward:[-86,-48]},
-  glorieta:{label:'Glorieta',at:[-269,-203],toward:[-295,-201]},
+  glorieta:{label:'Glorieta de Quintiliano',at:[-278.0,-216.9],toward:[-292,-197]},
   grande:{label:'Calle Grande',at:[-102,-59],toward:[-31,-12]},
   plaza:{label:'Plaza',at:[-17,5],toward:[29,-2]},
   santiago:{label:'Santiago',at:[8,2],toward:[30,-2]},
@@ -93,7 +93,8 @@ async function initialise() {
     avatar.root.rotation.y=yaw;avatar.resetTransition();phase=0;
     avatar.root.position.copy(position);tilt=.25;snap=true;
   }
-  visit(views[new URLSearchParams(location.search).get('vista')==='soportal'?'porticos':'ayuntamiento']);resize();addEventListener('resize',resize);
+  const startView=new URLSearchParams(location.search).get('vista');
+  visit(startView==='soportal'?views.porticos:startView==='glorieta'?views.glorieta:views.ayuntamiento);resize();addEventListener('resize',resize);
 
   function pass(x,z){
     if(x < -326 || x > 78 || z < -254 || z > 82 || !world.walkable(x,z))return false;
