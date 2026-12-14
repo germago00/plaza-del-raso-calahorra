@@ -1,0 +1,9 @@
+{
+  "name": "plaza-del-raso-calahorra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Paseo 3D ligero por la Plaza del Raso de Calahorra",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "three": "0.181.2" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

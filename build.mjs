@@ -1,0 +1,10 @@
+import * as esbuild from 'esbuild';
+import { copyFile, mkdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { dirname, join, resolve } from 'node:path';
+const require=createRequire(import.meta.url);
+await mkdir('docs/vendor',{recursive:true});
+const three=dirname(require.resolve('three'));
+await copyFile(join(three,'three.module.js'),'docs/vendor/three.module.js');
+await esbuild.build({entryPoints:['src/main.js'],bundle:true,format:'esm',target:'es2022',minify:true,outfile:'docs/game.js'});
+console.log('Build listo: docs/game.js');
