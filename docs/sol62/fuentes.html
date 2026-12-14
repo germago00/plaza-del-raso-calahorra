@@ -5,6 +5,21 @@
 <a href="./">Volver a la reconstrucción</a> · <a href="../">Abrir la maqueta original</a>
 <h1>Del Ayuntamiento al Raso</h1>
 <p>La ampliación enlaza la Casa Consistorial y la Glorieta de Quintiliano con El Raso por Mártires y Grande. El mapa reúne 253 edificios, 249 de Catastro y cuatro huellas complementarias de OpenStreetMap. El Ayuntamiento corresponde a la referencia <code>5442701WM8854S</code> por coincidencia espacial.</p>
+<h2>Relieve y fachadas</h2>
+<p>El terreno se apoya en el MDT05 del IGN/PNOA. El raster se descargó por WCS, se convirtió a coordenadas locales y se suavizó para eliminar los saltos de las cotas enteras. La misma superficie ajusta calles, edificios, mobiliario, cámara y personaje. Las cotas del mapa son aproximadas.</p>
+<table><thead><tr><th>Punto del recorrido</th><th>Cota aproximada</th></tr></thead><tbody>
+<tr><td>Ayuntamiento y glorieta</td><td>345 m</td></tr>
+<tr><td>Cruce de Cavas</td><td>352 m</td></tr>
+<tr><td>Cruce del Sol</td><td>354 m</td></tr>
+<tr><td>Plaza del Raso</td><td>357 m</td></tr>
+</tbody></table>
+<ul>
+<li><a href="https://www.idee.es/csw-codsi-idee/srv/api/records/spaignwcs_mdt">IGN/PNOA · Modelo Digital del Terreno de España</a>. Cobertura <code>Elevacion4258_5</code>, recorte de latitud 42.2994 a 42.3052 y longitud −1.9676 a −1.9595. <a href="https://servicios.idee.es/wcs-inspire/mdt?service=WCS&amp;version=2.0.1&amp;request=GetCoverage&amp;coverageId=Elevacion4258_5&amp;format=image/tiff&amp;subset=lat(42.2994,42.3052)&amp;subset=long(-1.9676,-1.9595)">GeoTIFF de origen</a> · <a href="./data/elevation.json" download>Rejilla numérica usada</a>. Datos reutilizados con atribución al IGN.</li>
+<li>Casa de las Cariátides, Mártires 18, ref. <code>5642672WM8854S</code>. Miradores de madera, ornamentación y balcones. <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Casa_de_las_Cari%C3%A1tides_2.jpg">Fotografía CC0 de Zarateman</a>.</li>
+<li>Pasaje Díaz, Mártires 8, ref. <code>5642667WM8854S</code>. Laterales de piedra, mirador central y entrada adintelada. <a href="https://calahorra.es/wp-content/uploads/0_12404_1.pdf#page=84">Catálogo municipal</a> · <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Casa_del_Pasaje_D%C3%ADaz_1.jpg">Fotografía CC0 de Zarateman</a>.</li>
+<li>Casa de la Baronesa, Grande 11, ref. <code>5640602WM8854S</code>. Columnas de arenisca, puerta de madera y balcón de hierro. <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Casa_de_la_Baronesa_de_Benasque_3.jpg">Fotografía CC0 de Zarateman</a>.</li>
+</ul>
+<p>Las referencias de los tres edificios se cotejaron por dirección con el servicio público del Catastro. La rejilla no mide peldaños, bordillos ni umbrales individuales. Los soportales y el Pasaje Díaz se representan desde la calle. El acceso a Google Maps quedó bloqueado y las observaciones de esta ampliación proceden de las fuentes enlazadas.</p>
 <h2>Fuentes de la ampliación</h2>
 <ul>
 <li><a href="https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&amp;version=2.0.0&amp;request=GetFeature&amp;typeNames=BU.BUILDING&amp;bbox=42.3007,-1.9676,42.3045,-1.9601&amp;srsName=EPSG::4258">Catastro INSPIRE · recorte de edificios del corredor</a>.</li>
@@ -15,7 +30,7 @@
 <li><a href="https://calahorra.es/lugar/calles-martires-y-grande/">Calles Mártires y Grande · Ayuntamiento de Calahorra</a>. Referencia fotográfica y urbana complementaria.</li>
 <li><a href="./data/calahorra.json" download>Descargar la cartografía adaptada de la ampliación</a>. Coordenadas locales en metros aproximados con el mismo origen que El Raso.</li>
 </ul>
-<p>Los bancos, maceteros y árboles tienen posiciones estimadas. Los huecos bajo los soportales son un tratamiento de fachada. Las alturas y pendientes reales quedan por levantar.</p>
+<p>Los bancos, maceteros y árboles tienen posiciones estimadas. Los huecos bajo los soportales son un tratamiento de fachada. Las alturas de los edificios y los bordillos requieren mediciones de campo.</p>
 <h2>Primera reconstrucción de El Raso</h2>
 <p>Segunda maqueta, hecha desde cero con Sol 6.2. Ambas se pueden recorrer en el navegador.</p>
 <table><thead><tr><th>Elemento</th><th>Maqueta original</th><th>Reconstrucción</th></tr></thead><tbody>
@@ -37,5 +52,5 @@
 <li><a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Santiago_01.JPG">Portada de Santiago</a>, 2012. Arcos, pilastras, reloj y silueta del campanario.</li>
 <li><a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Plaza_de_Abastos_1.jpg">Plaza de Abastos</a>, 2018. Aparejo de ladrillo, ventanas, rampa y escalones.</li>
 </ul>
-<p>Las tres fotografías son de Zarateman (CC0) y se muestran en la galería. El modelado toma sus detalles como referencia. Las alturas, cubiertas, anchuras de calles, acabados y mobiliario se estimaron visualmente. El recorte no contiene un levantamiento de pendientes, así que el suelo del paseo es plano.</p>
+<p>Las tres fotografías son de Zarateman (CC0) y se muestran en la galería. El modelado toma sus detalles como referencia. Las alturas, cubiertas, anchuras de calles, acabados y mobiliario se estimaron visualmente. En aquella versión el suelo era plano. La ampliación actual incorpora el relieve descrito arriba.</p>
 </html>

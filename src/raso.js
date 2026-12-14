@@ -5,6 +5,9 @@ const $=id=>document.getElementById(id);
 const canvas=$('scene');
 const coarse=matchMedia('(pointer:coarse)').matches;
 const views={
+  cariatides:{label:'Cariátides',at:[-220.5,-152.8],toward:[-215.5,-158.8]},
+  pasaje:{label:'Pasaje Díaz',at:[-173.5,-111.5],toward:[-176,-123.5]},
+  baronesa:{label:'Casa de la Baronesa',at:[-90.0,-52.0],toward:[-94.0,-46.8]},
   ayuntamiento:{label:'Ayuntamiento',at:[-305,-208],toward:[-312,-220]},
   glorieta:{label:'Glorieta',at:[-269,-203],toward:[-295,-201]},
   grande:{label:'Calle Grande',at:[-102,-59],toward:[-31,-12]},
@@ -40,9 +43,15 @@ function player(scene) {
 }
 
 async function initialise() {
-  const result=await fetch('./data/calahorra.json?v=2');
-  if(!result.ok)throw new Error('No se pudo cargar el plano.');
-  const mapData=await result.json();
+  async function load(name, message){
+    const response=await fetch('./data/'+name+'.json?v=relieve-1');
+    if(!response.ok)throw new Error(message);
+    return response.json();
+  }
+  const [mapData,elevation]=await Promise.all([
+    load('calahorra','No se pudo cargar el plano.'),
+    load('elevation','No se pudieron cargar las cotas del IGN.'),
+  ]);
   const renderer=new T.WebGLRenderer({canvas,antialias:!coarse,powerPreference:'high-performance'});
   renderer.shadowMap.enabled=!coarse;
   renderer.shadowMap.autoUpdate=false;
@@ -55,7 +64,7 @@ async function initialise() {
   sun.position.set(-49,68,-31);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-67,right:67,top:61,bottom:-61,near:1,far:170});
   sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.05;sun.shadow.bias=-.0002;scene.add(sun);
-  const world=makeWorld(scene,mapData);
+  const world=makeWorld(scene,mapData,elevation);
   scene.add(sun.target);
   const camera=new T.PerspectiveCamera(57,1,.12,230);
   const avatar=player(scene);
@@ -70,7 +79,7 @@ async function initialise() {
     camera.aspect=width/height;camera.updateProjectionMatrix();
   }
   function visit(view){
-    position.set(view.at[0],0,view.at[1]);
+    position.set(view.at[0],world.grade(...view.at),view.at[1]);
     yaw=Math.atan2(view.toward[0]-position.x,view.toward[1]-position.z);
     avatar.root.rotation.y=yaw;tilt=.25;snap=true;
   }
@@ -201,22 +210,27 @@ async function initialise() {
         arm.rotation.x=T.MathUtils.damp(arm.rotation.x,-swing*.66,14,dt);
       }
     }
+    position.y=world.grade(position.x,position.z);
     avatar.root.position.copy(position);
-    focus.set(position.x,1.75,position.z);
+    focus.set(position.x,position.y+1.62,position.z);
     let distance=zoom;
     for(let d=.55;d<=zoom;d+=.3)if(world.blocks(position.x-Math.sin(yaw)*d,position.z-Math.cos(yaw)*d)){distance=Math.max(.4,d-.35);break;}
-    desired.set(position.x-Math.sin(yaw)*distance,1.65+tilt*distance,position.z-Math.cos(yaw)*distance);
+    const cameraX=position.x-Math.sin(yaw)*distance,cameraZ=position.z-Math.cos(yaw)*distance;
+    desired.set(cameraX,Math.max(position.y+1.61+tilt*distance,world.grade(cameraX,cameraZ)+1.08),cameraZ);
     if(snap){camera.position.copy(desired);snap=false;}else camera.position.lerp(desired,1-Math.exp(-14*dt));
-    focus.x+=Math.sin(yaw)*8;focus.z+=Math.cos(yaw)*8;focus.y+=tilt*2;
+    const lookAhead=4.5;
+    focus.x+=Math.sin(yaw)*lookAhead;
+    focus.z+=Math.cos(yaw)*lookAhead;
+    focus.y+=Math.min(.9,Math.max(-.9,world.grade(focus.x,focus.z)-position.y))+tilt*.82;
     camera.lookAt(focus);
     if(time-lastMap>180){
-      lastMap=time;$('place').textContent=world.streetAt(position.x,position.z);
+      lastMap=time;$('place').textContent=world.streetAt(position.x,position.z)+' · '+Math.round(position.y+world.metresAboveSeaLevel)+' m';
       paintMap($('mini'),{centre:[position.x,position.z],scale:2.55},false);
     }
     if(!coarse&&Math.hypot(shadowAnchor.x-position.x,shadowAnchor.y-position.z)>25){
       shadowAnchor.set(position.x,position.z);
       sun.target.position.copy(position);
-      sun.position.set(position.x-49,68,position.z-31);
+      sun.position.set(position.x-49,position.y+68,position.z-31);
       renderer.shadowMap.needsUpdate=true;
     }
     renderer.render(scene,camera);

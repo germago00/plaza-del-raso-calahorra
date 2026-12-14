@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#e9e2d3">
 <title>Del Ayuntamiento al Raso · Calahorra</title>
 <link rel="stylesheet" href="./raso.css">
-<script type="module" src="./game.js?v=calahorra-ruta-1"></script>
+<script type="module" src="./game.js?v=calahorra-relieve-1"></script>
 </head>
 <body>
 <canvas id="scene" aria-label="Paseo en tercera persona por el centro de Calahorra"></canvas>
@@ -19,7 +19,7 @@
 <dialog id="welcome" open>
 <p class="eyebrow">CASCO HISTÓRICO DE CALAHORRA</p>
 <h1>Del Ayuntamiento al Raso</h1>
-<p>Cruza la Glorieta de Quintiliano y sigue por Mártires y calle Grande hasta El Raso. Abre el mapa para elegir un punto del paseo.</p>
+<p>Sube desde la Glorieta de Quintiliano hasta El Raso por Mártires y calle Grande. Abre el mapa para visitar las fachadas históricas.</p>
 <button id="start" autofocus disabled>Preparando el paseo…</button>
 <p id="loadError" role="status"></p>
 </dialog>
@@ -33,11 +33,14 @@
 <div class="gallery">
 <figure><img src="./photos/quintiliano.jpg" loading="lazy" alt="Fuente y estatua de Quintiliano frente a los arcos del Ayuntamiento"><figcaption>Glorieta · estanque, flores y Casa Consistorial. <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Glorieta_Quintiliano_1.jpg">Ficha original</a> <button data-view="glorieta">Ver en 3D</button></figcaption></figure>
 <figure><figcaption>Calle Grande · sección de la calle, soportales y adoquinado. <a href="https://calahorra.es/wp-content/uploads/PMUS.pdf#page=253">Foto y medidas municipales</a> <button data-view="grande">Ver en 3D</button></figcaption></figure>
+<figure><img src="./photos/cariatides.jpg" loading="lazy" alt="Miradores acristalados, ladrillo y balcones de la Casa de las Cariátides"><figcaption>Cariátides · Mártires 18. <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Casa_de_las_Cari%C3%A1tides_2.jpg">Ficha original</a> <button data-view="cariatides">Ver en 3D</button></figcaption></figure>
+<figure><img src="./photos/pasaje.jpg" loading="lazy" alt="Fachada del Pasaje Díaz con dos alas de piedra y mirador central"><figcaption>Pasaje Díaz · Mártires 8. <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Casa_del_Pasaje_D%C3%ADaz_1.jpg">Ficha original</a> <button data-view="pasaje">Ver en 3D</button></figcaption></figure>
+<figure><img src="./photos/baronesa.jpg" loading="lazy" alt="Portada de piedra y puerta de madera de la Casa de la Baronesa"><figcaption>Casa de la Baronesa de Benasque · Grande 11. <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Casa_de_la_Baronesa_de_Benasque_3.jpg">Ficha original</a> <button data-view="baronesa">Ver en 3D</button></figcaption></figure>
 <figure><img src="./photos/raso.jpg" loading="lazy" alt="Vista general de la Plaza del Raso"><figcaption>La plaza · bandas del pavimento, balcones y luminarias. <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Plaza_el_Raso_1.jpg">Ficha original</a> <button data-view="plaza">Ver en 3D</button></figcaption></figure>
 <figure><img src="./photos/santiago.jpg" loading="lazy" alt="Portada de cinco arcos de Santiago y su campanario"><figcaption>Santiago · cinco arcos, frontón con reloj y campanario de cúpula. <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Santiago_01.JPG">Ficha original</a> <button data-view="santiago">Ver en 3D</button></figcaption></figure>
 <figure><img src="./photos/abastos.jpg" loading="lazy" alt="Fachadas de ladrillo del mercado y sus arcos"><figcaption>Abastos · dos alas de ladrillo, filas de arcos, escaleras y rampa. <a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Plaza_de_Abastos_1.jpg">Ficha original</a> <button data-view="abastos">Ver en 3D</button></figcaption></figure>
 </div>
-<p>Fotografías de Zarateman, CC0. Los volúmenes se apoyan en huellas reales. El alzado, los materiales y las cotas del paseo son estimaciones visuales.</p>
+<p>Fotografías de Zarateman, CC0. Los volúmenes se apoyan en huellas reales. El relieve se basa en el MDT05 del IGN. Los umbrales, el alzado y el mobiliario se han ajustado a escala de paseo.</p>
 <a href="./fuentes.html">Ficha de datos, referencias y comparación</a>
 </dialog>
 </body></html>
