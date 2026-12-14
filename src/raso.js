@@ -22,6 +22,7 @@ const views={
   abastos:{label:'Abastos',at:[-30,18],toward:[-39,27]},
   sanFrancisco:{label:'San Francisco',at:[239,97],toward:[236,144]},
   sanAndres:{label:'Iglesia de San Andrés',at:[406.5,16.7],toward:[412.6,-12.9]},
+  catedral:{label:'Catedral de Santa María',at:[263.5,279],toward:[292,261]},
   bellavista:{label:'Calle Bellavista',at:[410.4,-73.2],toward:[401,-52]},
   parador:{label:'Parador · Paseo del Mercadal',at:[-38,-501],toward:[-34,-517]},
   valvaneraBebricio:{label:'Valvanera · por Bebricio',at:[-687,-484],toward:[-693,-490]},
@@ -35,7 +36,7 @@ const views={
   centroSalud:{label:'Centro de Salud',at:[-971.5,-151.7],toward:[-971.5,-140.6]},
   hospital:{label:'Hospital de Calahorra',at:[-1356.2,-1075.7],toward:[-1362.3,-1070.5]},
   aurelioPrudencio:{label:'Monumento a Aurelio Prudencio',at:[-360.8,-992],toward:[-364,-980]},
-  planillaFutbol:{label:'La Planilla · Campo de fútbol',at:[-1118.4,-226.7],toward:[-1172,-234.6]},
+  planillaFutbol:{label:'Campo de fútbol La Planilla',at:[-1118.4,-226.7],toward:[-1172,-234.6]},
   barberito:{label:'La Planilla · Frontón Barberito I',at:[-1220.4,-289.1],toward:[-1213,-280]},
 };
 const mouths=['Calle Grande','Calle Coliceo','Calle Mayor','Calle Santiago','Calle Angel Olivan','Calle Toriles','Calle Casa Santa','Calle Río Oja','Calle Río Alhama','Calle Río Iregua','Calle Río Tirón','Calle Río Cárdenas','Calle Río Jubera','Calle Río Leza','Calle Río Linares','Calle Río Manzanares','Calle Río Najerilla','Calle Río Piqueras','Calle Río Portilla','Calle Río Urbión','Avenida de la Rioja','Avenida de Numancia','Avenida de la Estación'];

@@ -162,8 +162,146 @@ function hospital(world,grade,tools){
   }
 }
 
+function elevatedLine(world,points,grade,color='#f4f0e2',width=2){
+  const geometry=new T.BufferGeometry().setFromPoints(points.map(([x,z])=>new T.Vector3(x,grade(x,z)+.16,z)));
+  const line=new T.Line(geometry,new T.LineBasicMaterial({color,linewidth:width}));world.add(line);return line;
+}
+
+function addFieldLine(world,ring,grade,tools){
+  const p0=ring[0],u=[ring[1][0]-p0[0],ring[1][1]-p0[1]],v=[ring[3][0]-p0[0],ring[3][1]-p0[1]];
+  const width=Math.hypot(...u),length=Math.hypot(...v),ux=u[0]/width,uz=u[1]/width,vx=v[0]/length,vz=v[1]/length;
+  const point=(s,t)=>[p0[0]+u[0]*s+v[0]*t,p0[1]+u[1]*s+v[1]*t];
+  const shapeMesh=(pts,color,offset=.025)=>{
+    const shape=new T.Shape(pts.map(([x,z])=>new T.Vector2(x,z)));const geometry=new T.ShapeGeometry(shape);geometry.rotateX(Math.PI/2);
+    tools.terrain.surface(geometry,tools.material(color),offset,grade);
+  };
+  // Subtle alternating artificial-turf lanes, fitted exactly inside the surveyed OSM pitch.
+  for(let i=0;i<10;i++)if(i%2===0){
+    const t0=i/10,t1=(i+1)/10;
+    shapeMesh([point(0,t0),point(1,t0),point(1,t1),point(0,t1)],'#477b45',.012);
+  }
+  elevatedLine(world,[point(0,0),point(1,0),point(1,1),point(0,1),point(0,0)],grade);
+  elevatedLine(world,[point(0,.5),point(1,.5)],grade);
+  const circle=[];for(let i=0;i<=72;i++){const a=i/72*Math.PI*2;circle.push([p0[0]+u[0]*.5+v[0]*.5+ux*9.15*Math.cos(a)+vx*9.15*Math.sin(a),p0[1]+u[1]*.5+v[1]*.5+uz*9.15*Math.cos(a)+vz*9.15*Math.sin(a)]);}
+  elevatedLine(world,circle,grade);
+  const penaltyWidth=40.32/width,goalAreaWidth=18.32/width,boxDepth=16.5/length,goalDepth=5.5/length;
+  for(const end of [0,1]){
+    const sign=end===0?1:-1;
+    const edgeT=end?1:0,boxT=edgeT+sign*boxDepth,smallT=edgeT+sign*goalDepth;
+    elevatedLine(world,[point((1-penaltyWidth)/2,edgeT),point((1-penaltyWidth)/2,boxT),point((1+penaltyWidth)/2,boxT),point((1+penaltyWidth)/2,edgeT)],grade);
+    elevatedLine(world,[point((1-goalAreaWidth)/2,edgeT),point((1-goalAreaWidth)/2,smallT),point((1+goalAreaWidth)/2,smallT),point((1+goalAreaWidth)/2,edgeT)],grade);
+    const mark=point(.5,edgeT+sign*11/length);const disk=new T.Mesh(new T.CircleGeometry(.17,12),new T.MeshBasicMaterial({color:'#fff8e9'}));disk.rotation.x=-Math.PI/2;disk.position.set(mark[0],grade(mark[0],mark[1])+.18,mark[1]);world.add(disk);
+  }
+  // Goal frames at both ends, aligned to the real touchlines.
+  const goalYaw=Math.atan2(-uz,ux),goalWidth=7.32;
+  for(const t of [0,1]){
+    const [gx,gz]=point(.5,t),goal=new T.Group();goal.position.set(gx,grade(gx,gz),gz);goal.rotation.y=goalYaw;world.add(goal);
+    for(const side of [-1,1])put(goal,side*goalWidth/2,1.22,0,.13,2.44,.13,'#eee9d9',tools);
+    put(goal,0,2.44,0,goalWidth,.13,.13,'#eee9d9',tools);
+    for(const side of [-1,1])put(goal,side*goalWidth/2,1.22,t===0?-2.05:2.05,.08,2.44,.08,'#bfc4bd',tools);
+    put(goal,0,2.44,t===0?-2.05:2.05,goalWidth,.08,.08,'#bfc4bd',tools);
+    for(const side of [-1,1])put(goal,side*goalWidth/2,1.22,t===0?-1.03:1.03,.06,.06,2.06,'#c7c9c1',tools);
+  }
+  // One modest covered seated stand, plus ticket/service block, inside the sports precinct.
+  const stand=new T.Group(),mid=point(0,.5),standY=grade(mid[0],mid[1]);
+  stand.position.set(mid[0],standY,mid[1]);stand.rotation.y=Math.atan2(-vz,vx);world.add(stand);
+  const lengthBuilt=82;
+  for(let row=0;row<4;row++){
+    const z=2.4+row*1.35,y=.75+row*.76;
+    put(stand,0,y,z,lengthBuilt,.52,1.14,row%2?'#a6a296':'#8f8d84',tools);
+    put(stand,0,y+.34,z-.14,lengthBuilt,.12,.19,'#b9b6aa',tools);
+  }
+  for(const x of [-39,-20,0,20,39])put(stand,x,4.45,7.2,.24,8.9,.26,'#77766d',tools);
+  put(stand,0,8.8,7.2,lengthBuilt,.42,8.7,'#a8a397',tools);
+  put(stand,0,.42,8.85,23,.84,3.4,'#c2b9a5',tools);
+  const club=plaque('CD CALAHORRA',tools,{width:12.8,height:.85,color:'#ece6d9',ink:'#8b2928'});club.position.set(0,2.2,10.58);stand.add(club);
+  // Tall, slim floodlights mark the four pitch corners without cluttering the play area.
+  const lightMaterial=tools.material('#85877f');
+  for(const [s,t] of [[-.065,.12],[1.065,.12],[-.065,.88],[1.065,.88]]){
+    const [x,z]=point(s,t),mast=put(world,x,grade(x,z)+10.5,z,.28,21,.28,lightMaterial,tools);
+    mast.castShadow=true;
+    const lamp=put(world,x,grade(x,z)+21.15,z,2.9,.38,.72,'#d7d1b9',tools);
+    for(let i=0;i<5;i++)put(world,x-1.08+i*.54,grade(x,z)+21.18,z,.16,.17,.12,'#fff2c9',tools);
+  }
+  // Perimeter rails: low enough to keep the stadium open to view.
+  const fenceMat=tools.material('#5b625b');
+  for(let i=1;i<20;i++)for(const t of [0,1]){const [x,z]=point(i/20,t);put(world,x,grade(x,z)+1.15,z,.12,2.3,.12,fenceMat,tools);}
+}
+
+function cathedral(world,data,grade,tools){
+  const building=data.buildings.find(b=>b.ref==='osm-ext:1342464432');if(!building)return;
+  const ring=building.polygons[0][0];
+  const points=ring.slice(0,-1),center=points.reduce((s,p)=>[s[0]+p[0]/points.length,s[1]+p[1]/points.length],[0,0]);
+  // Pick the long western façade edge and orient the ornamental front outward from the nave.
+  let candidates=[];
+  for(let i=0;i<points.length;i++){
+    const a=points[i],b=points[(i+1)%points.length],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    if(length>17)candidates.push({a,b,length,mx:(a[0]+b[0])/2,mz:(a[1]+b[1])/2});
+  }
+  const edge=candidates.sort((a,b)=>a.mx-b.mx)[0];if(!edge)return;
+  let front=tools.facade(world,edge.a,edge.b,grade(edge.mx,edge.mz));
+  let nx=Math.sin(front.rotation.y),nz=Math.cos(front.rotation.y);
+  if((center[0]-edge.mx)*nx+(center[1]-edge.mz)*nz>0){front=tools.facade(world,edge.b,edge.a,grade(edge.mx,edge.mz));nx=Math.sin(front.rotation.y);nz=Math.cos(front.rotation.y);}
+  const w=Math.min(edge.length,32),stone=tools.stone('#b3a081','#756850',5,9,2.2),trim='#d0b894',dark='#50463a';
+  put(front,0,9,.04,w,18,.5,stone,tools);
+  for(const y of [.35,5.9,11.4,17.8])put(front,0,y,.38,w+.3,.2,.3,trim,tools);
+  // Three storeys of a Baroque retable: portal, sculpted niches, relief bands and pediment.
+  const portal=0;
+  tools.arch(front,portal,.12,.47,6.2,8.3,trim);
+  tools.arch(front,portal,.18,.57,4.8,7.15,dark);
+  put(front,portal,1.8,.66,3.25,3.5,.07,'#3b342c',tools);
+  for(const sx of [-1,1]){
+    for(const xx of [sx*4.15,sx*6.45]){
+      put(front,xx,5.1,.5,.5,8.6,.34,trim,tools);
+      put(front,xx,9.5,.69,.78,.42,.46,'#dbc5a2',tools);
+      put(front,xx,13.2,.5,.5,3.2,.34,trim,tools);
+    }
+    put(front,sx*8.6,8.75,.48,2.45,3.4,.15,'#77664e',tools);
+    put(front,sx*8.6,9.6,.58,1.5,2.15,.06,'#53636a',tools);
+    // Sculptural figures in paired shallow niches.
+    for(const yy of [9.25,14.4]){
+      tools.arch(front,sx*8.6,yy-1.15,.67,1.95,3.0,trim);
+      const statue=new T.Mesh(new T.IcosahedronGeometry(.34,1),tools.material('#d5c3a2'));statue.position.set(sx*8.6,yy,.78);statue.scale.y=1.55;front.add(statue);
+      put(front,sx*8.6,yy-.67,.78,.88,.18,.42,trim,tools);
+    }
+  }
+  const oculus=new T.Mesh(new T.CircleGeometry(1.05,28),new T.MeshStandardMaterial({color:'#5d6b69',roughness:.5}));oculus.position.set(0,14.4,.47);front.add(oculus);
+  for(const x of [-10.4,10.4])put(front,x,9,.5,.24,8.4,.24,'#927b5e',tools);
+  const pediment=new T.Shape();pediment.moveTo(-10,18);pediment.lineTo(10,18);pediment.lineTo(0,22.4);pediment.closePath();
+  const ped=new T.Mesh(new T.ExtrudeGeometry(pediment,{depth:.42,bevelEnabled:false}),tools.material('#a58f70'));ped.position.z=.2;front.add(ped);
+  put(front,0,19.1,.7,.08,2.1,.06,trim,tools);
+  put(front,0,19.1,.7,1.65,.08,.06,trim,tools);
+  // Gabled tiled roof over the long nave; the historic footprint remains the reference.
+  const roofMat=tools.material('#765b45');
+  for(const side of [-1,1]){
+    const geo=new T.BufferGeometry();const eave=14.1,ridge=22.8,x=side*15;
+    const verts=[x,eave,-3, 0,ridge,-3, 0,ridge,-75, x,eave,-75, x,eave,-3, 0,ridge,-75, 0,ridge,-3, x,eave,-75];
+    geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.computeVertexNormals();
+    const m=new T.Mesh(geo,roofMat);m.material.side=T.DoubleSide;front.add(m);
+  }
+  // Older square tower to the right of the main portal: masonry stages, clock, bells and spire.
+  const towerX=w/2-4.1;
+  put(front,towerX,16.3,-1.05,7.25,32.6,7.5,stone,tools);
+  for(const y of [2.4,8.2,14.1,20.2,25.9,30.5])put(front,towerX,y,2.75,7.5,.23,.3,trim,tools);
+  for(const y of [23.2,28.2])for(const sx of [-1,1]){
+    tools.arch(front,towerX+sx*1.55,y-1.1,2.94,1.72,3.2,trim);
+    tools.arch(front,towerX+sx*1.55,y-1.04,3.05,1.24,2.62,'#393733');
+  }
+  const clock=new T.Mesh(new T.CircleGeometry(1.05,32),new T.MeshStandardMaterial({color:'#eee4ce',roughness:.9}));clock.position.set(towerX,18,2.96);front.add(clock);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;put(front,towerX+Math.cos(a)*.78,18+Math.sin(a)*.78,3.04,.1,.1,.08,'#413a30',tools);}
+  put(front,towerX,32.9,-1.05,8.15,.42,8.25,'#9b7958',tools);
+  const spire=new T.Mesh(new T.ConeGeometry(5.1,10.5,8),tools.material('#795843'));spire.position.set(towerX,38.2,-1.05);front.add(spire);
+  for(let i=0;i<4;i++){const fin=new T.Mesh(new T.ConeGeometry(.38,2.1,5),tools.material('#b49a73'));fin.position.set(towerX+Math.cos(i*Math.PI/2)*4.2,33.9,-1.05+Math.sin(i*Math.PI/2)*4.2);front.add(fin);}
+  // Door of San Jerónimo on the north side, represented at its mapped wall position.
+  const side=new T.Group();side.position.set(335,grade(335,230.5),230.5);side.rotation.y=Math.PI;world.add(side);
+  tools.arch(side,0,.12,.12,5.4,7.3,'#c5aa83');tools.arch(side,0,.2,.22,4.15,6.25,'#483d32');
+  put(side,0,1.78,.31,2.8,3.48,.06,'#594837',tools);
+  for(const sx of [-1,1])for(const y of [4.1,6.2])put(side,sx*2.35,y,.21,.32,1.35,.2,'#d1b994',tools);
+  put(side,0,7.55,.18,4.5,.24,.25,'#cbb18c',tools);
+}
+
 export const landmarkBuildingRefs=new Set([
-  'osm-ext:500323602','osm-ext:1342493843','osm-ext:1565321291','osm-ext:1565321292','osm-ext:1565321293','osm-ext:1565322860',
+  'osm-ext:500323602','osm-ext:1342493843','osm-ext:1565321291','osm-ext:1565321292','osm-ext:1565321293','osm-ext:1565322860','osm-ext:1342464432',
 ]);
 
 export function addRecognizableLandmarks(world,data,grade,tools){
@@ -171,4 +309,7 @@ export function addRecognizableLandmarks(world,data,grade,tools){
   sanAndres(world,grade,tools);
   healthCenter(world,grade,tools);
   hospital(world,grade,tools);
+  cathedral(world,data,grade,tools);
+  const field=data.areas.find(area=>area.id==='osm-ext:461843312');
+  if(field)addFieldLine(world,field.ring,grade,tools);
 }
