@@ -2,6 +2,8 @@
 
 Maqueta 3D ligera y sin instalación para pasear por la Plaza del Raso desde un navegador.
 
+[Reconstrucción con Sol 6.2](https://germago00.github.io/plaza-del-raso-calahorra/sol62/) · [Maqueta original](https://germago00.github.io/plaza-del-raso-calahorra/) · [Ficha de fuentes](docs/sol62/fuentes.html)
+
 ## Ejecutar localmente
 
 ```powershell

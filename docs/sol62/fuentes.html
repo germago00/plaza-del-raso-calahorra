@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuentes de la reconstrucción · El Raso</title>
+<style>body{margin:2rem auto;padding:0 1.15rem;max-width:760px;background:#f6f0e2;color:#27281f;font:16px/1.58 system-ui}a{color:#315d4d}h1,h2{font-family:Georgia,serif;line-height:1.13}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #c7bca9;padding:.5rem;text-align:left;vertical-align:top}code{overflow-wrap:anywhere}</style>
+<a href="./">Volver a la reconstrucción</a> · <a href="../">Abrir la maqueta original</a>
+<h1>Cómo se reconstruyó El Raso</h1>
+<p>Segunda maqueta, hecha desde cero con Sol 6.2. Ambas se pueden recorrer en el navegador.</p>
+<table><thead><tr><th>Elemento</th><th>Maqueta original</th><th>Reconstrucción</th></tr></thead><tbody>
+<tr><th>Plano</th><td>Plaza rectangular y salidas esquemáticas.</td><td>Contorno de la plaza y ejes de calle de OpenStreetMap. Edificios extruidos a partir de huellas de Catastro.</td></tr>
+<tr><th>Hitos</th><td>Volúmenes interpretados de iglesia y mercado.</td><td>Portada de cinco arcos, frontón con reloj y campanario circular con cúpula. Ladrillo y arcos en dos alas del mercado.</td></tr>
+<tr><th>Entorno</th><td>Fachadas repetidas y mapa ilustrado.</td><td>Fachadas orientadas hacia calles, colores variados, balcones, pavimento con bandas claras y mapa seleccionable.</td></tr>
+<tr><th>Comparación</th><td>Paseo libre en tercera persona.</td><td>Paseo y tres encuadres de referencia que se abren desde las fotos.</td></tr>
+</tbody></table>
+<h2>Datos geográficos</h2>
+<ul>
+<li>141 edificios de la Dirección General del Catastro, servicio INSPIRE WFS de Edificios (BU). Recorte consultado el 14 de diciembre de 2026. BBOX sur, oeste, norte, este <code>42.30083,-1.96207,42.30224,-1.96029</code>. CRS de origen ETRS89 (EPSG:4258). <a href="https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&amp;version=2.0.0&amp;request=GetFeature&amp;typeNames=BU.BUILDING&amp;bbox=42.30083,-1.96207,42.30224,-1.96029&amp;srsName=EPSG::4258">Consulta original</a>.</li>
+<li>Huellas destacadas en el mapa. Santiago <code>5840028WM8854S</code> y conjunto de Abastos <code>5539343WM8853N</code>, identificados por su correspondencia espacial con la cartografía. Las demás referencias están disponibles al pulsar un edificio en el mapa.</li>
+<li>© OpenStreetMap contributors, ODbL 1.0. Polígono de la plaza <a href="https://www.openstreetmap.org/way/22977517">22977517</a>. Ejes de las salidas principales por Grande, Coliceo, Toriles, Ángel Oliván, Santiago y Mayor, y conexión a Casa Santa. <a href="https://api.openstreetmap.org/api/0.6/map?bbox=-1.96207,42.30083,-1.96029,42.30224">Extracto original OSM</a>.</li>
+<li><a href="./data/raso.json" download>Descargar datos usados por la escena</a>. El JSON usa metros aproximados desde 42.30153, −1.96119 (este y sur positivos) y conserva las referencias y los identificadores de origen.</li>
+</ul>
+<h2>Fotografías</h2>
+<ul>
+<li><a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Plaza_el_Raso_1.jpg">Vista general del Raso</a>, 2018. Pavimento, luminarias, jardineras y fachadas.</li>
+<li><a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Santiago_01.JPG">Portada de Santiago</a>, 2012. Arcos, pilastras, reloj y silueta del campanario.</li>
+<li><a href="https://commons.wikimedia.org/wiki/File:Calahorra_-_Plaza_de_Abastos_1.jpg">Plaza de Abastos</a>, 2018. Aparejo de ladrillo, ventanas, rampa y escalones.</li>
+</ul>
+<p>Las tres fotografías son de Zarateman (CC0) y se muestran en la galería. El modelado toma sus detalles como referencia. Las alturas, cubiertas, anchuras de calles, acabados y mobiliario se estimaron visualmente. El recorte no contiene un levantamiento de pendientes, así que el suelo del paseo es plano.</p>
+</html>

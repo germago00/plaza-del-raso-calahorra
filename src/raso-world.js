@@ -1,0 +1,265 @@
+import * as T from 'three';
+
+const box = new T.BoxGeometry(1,1,1);
+const sphere = new T.IcosahedronGeometry(1,2);
+const materials = new Map();
+const material = (color) => {
+  if (typeof color !== 'string') return color;
+  if (!materials.has(color)) materials.set(color,new T.MeshStandardMaterial({color,roughness:.89}));
+  return materials.get(color);
+};
+export function block(parent,x,y,z,w,h,d,color,angle=0) {
+  const mesh = new T.Mesh(box,material(color));
+  mesh.position.set(x,y,z);
+  mesh.scale.set(w,h,d);
+  mesh.rotation.y=angle;
+  mesh.castShadow=mesh.receiveShadow=true;
+  parent.add(mesh);
+  return mesh;
+}
+function stone(base, mortar, cols, rows, metres) {
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=256;
+  const c=canvas.getContext('2d');
+  c.fillStyle=mortar;c.fillRect(0,0,256,256);
+  let seed=27;
+  const noise=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  const w=256/cols,h=256/rows;
+  for(let row=0;row<rows;row++) for(let col=-1;col<cols;col++){
+    c.fillStyle=base;c.fillRect((col+(row%2)*.5)*w+1,row*h+1,w-1.6,h-1.6);
+    c.fillStyle=noise()<.5?'#462616':'#fff4d8';
+    c.globalAlpha=noise()*.14;c.fillRect((col+(row%2)*.5)*w+1,row*h+1,w-1.6,h-1.6);c.globalAlpha=1;
+  }
+  for(let i=0;i<5800;i++){c.fillStyle=noise()<.5?'#28190e14':'#fff9e324';c.fillRect(noise()*256,noise()*256,1+noise()*3,1);}
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.setScalar(1/metres);map.anisotropy=4;
+  return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.025,roughness:.91});
+}
+export function inside(x,z,ring) {
+  let hit=false;
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const [a,b]=ring[i],[c,d]=ring[j];
+    if((b>z)!==(d>z) && x<(c-a)*(z-b)/(d-b)+a) hit=!hit;
+  }
+  return hit;
+}
+function shape(rings) {
+  const [outside,...holes]=rings;
+  const vectors=ring=>ring.map(([x,z])=>new T.Vector2(x,z));
+  const s=new T.Shape(vectors(outside));
+  s.holes=holes.map(ring=>new T.Path(vectors(ring)));
+  return s;
+}
+function polygon(parent,rings,height,wall,roof,y=0) {
+  const s=shape(rings);
+  const geom=height ? new T.ExtrudeGeometry(s,{depth:height,bevelEnabled:false}) : new T.ShapeGeometry(s);
+  geom.rotateX(Math.PI/2);
+  const mesh=new T.Mesh(geom,height?[material(roof),material(wall)]:new T.MeshStandardMaterial({color:roof,side:T.DoubleSide}));
+  mesh.position.y=y+height;mesh.castShadow=!!height;mesh.receiveShadow=true;
+  parent.add(mesh);
+}
+function arch(parent,x,y,z,w,h,color) {
+  const r=w/2, spring=h-r;
+  const s=new T.Shape();
+  s.moveTo(-r,0);s.lineTo(r,0);s.lineTo(r,spring);s.absarc(0,spring,r,0,Math.PI,false);s.lineTo(-r,0);
+  const m=new T.Mesh(new T.ExtrudeGeometry(s,{depth:.07,bevelEnabled:false,curveSegments:9}),material(color));
+  m.position.set(x,y,z);parent.add(m);
+}
+function facade(parent,a,b) {
+  const f=new T.Group();
+  f.position.set((a[0]+b[0])/2,0,(a[1]+b[1])/2);
+  f.rotation.y=Math.atan2(a[1]-b[1],b[0]-a[0]);
+  parent.add(f);
+  return f;
+}
+function towerPart(parent,r1,r2,height,y,color,z) {
+  const m=new T.Mesh(new T.CylinderGeometry(r1,r2,height,24),material(color));
+  m.position.set(0,y,z);m.castShadow=true;parent.add(m);
+}
+function church(group,ashlar) {
+  const f=facade(group,[26.59,-14.89],[32.52,9.78]);
+  const stoneColor='#aa8860', trim='#c09e71', shade='#84694f';
+  block(f,0,7.05,.14,25.25,14.1,.44,stoneColor);
+  for(let i=0;i<5;i++){
+    const x=(i-2)*4.65;
+    arch(f,x,.55,.39,3.55,5.25,trim);
+    arch(f,x,.57,.49,3.05,4.93,'#312a23');
+    for(let j=-5;j<=5;j++)block(f,x+j*.24,1.98,.6,.033,2.85,.055,'#494239');
+    if(i===2){arch(f,x,7.55,.44,2.1,3.6,trim);arch(f,x,7.7,.54,1.6,3.15,shade);}
+    else {
+      block(f,x,9,.48,2.25,3.05,.22,shade);
+      block(f,x,9,.62,1.62,2.55,.12,'#665748');
+      block(f,x,10.58,.65,2.45,.25,.49,trim);
+      for(let j=-2;j<=2;j++)block(f,x+j*.29,7.45,.63,.14,.56,.15,trim);
+    }
+  }
+  for(let i=0;i<6;i++){
+    const x=(i-2.5)*4.68;
+    block(f,x,6.8,.47,.74,12.7,.45,ashlar);
+    block(f,x,12.9,.61,1.13,.45,.64,trim);
+  }
+  for(const [y,h] of [[.33,.32],[6.62,.24],[12.15,.23],[13.46,.3],[14.12,.46]])block(f,0,y,.49,25.5,h,.9,trim);
+  const pediment=new T.Shape();pediment.moveTo(-9.3,14.2);pediment.lineTo(9.3,14.2);pediment.lineTo(0,18.05);pediment.closePath();
+  const triangle=new T.Mesh(new T.ExtrudeGeometry(pediment,{depth:.65,bevelEnabled:false}),material(shade));
+  triangle.position.z=.2;f.add(triangle);
+  for(const sign of [-1,1]){
+    const cornice=block(f,sign*4.65,16.15,.91,10.05,.35,.55,trim);
+    cornice.rotation.z=-sign*.392;
+  }
+  const clock=document.createElement('canvas');clock.width=clock.height=128;
+  const c=clock.getContext('2d');c.fillStyle='#eee2bd';c.fillRect(0,0,128,128);
+  c.strokeStyle='#3e3326';c.lineWidth=3;c.beginPath();c.arc(64,64,59,0,7);c.stroke();
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;c.beginPath();c.moveTo(64+Math.sin(a)*48,64+Math.cos(a)*48);c.lineTo(64+Math.sin(a)*55,64+Math.cos(a)*55);c.stroke();}
+  c.beginPath();c.moveTo(91,46);c.lineTo(64,64);c.lineTo(48,50);c.stroke();
+  const map=new T.CanvasTexture(clock);map.colorSpace=T.SRGBColorSpace;
+  const dial=new T.Mesh(new T.CircleGeometry(.79,32),new T.MeshStandardMaterial({map}));
+  dial.position.set(0,15.95,.94);f.add(dial);
+  block(f,0,16.7,-3.3,6.5,6.1,6.3,ashlar);
+  block(f,0,19.65,-3.3,7.05,.58,6.9,trim);
+  towerPart(f,2.67,2.67,5.15,22.35,stoneColor,-3.3);
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    const aperture=new T.Group();aperture.rotation.y=a;
+    aperture.position.set(Math.sin(a)*2.65,20.65,-3.3+Math.cos(a)*2.65);f.add(aperture);
+    arch(aperture,0,0,.03,1.08,3.5,shade);
+    arch(aperture,0,.1,.13,.83,3.14,'#282421');
+  }
+  towerPart(f,2.95,2.95,.5,25.04,trim,-3.3);
+  const dome=new T.Mesh(new T.LatheGeometry([[2.83,0],[2.65,.85],[2.18,1.82],[1.45,2.55],[.87,2.8]].map(([x,y])=>new T.Vector2(x,y)),28),material(shade));
+  dome.position.set(0,25.25,-3.3);dome.castShadow=true;f.add(dome);
+  towerPart(f,.82,.95,1.8,28.85,trim,-3.3);
+  towerPart(f,.14,1.02,1.05,30.23,shade,-3.3);
+  block(f,0,31.22,-3.3,.09,1.23,.09,'#504a3b');
+  block(f,0,31.44,-3.3,.76,.09,.09,'#504a3b');
+}
+function market(group,brick) {
+  for(const [a,b,count] of [[[-28.82,28.67],[-37.21,32.56],3],[[-38.7,31.67],[-41.66,8.89],8]]){
+    const f=facade(group,a,b), width=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    block(f,0,3.65,.13,width,7.3,.42,brick);
+    for(const y of [.35,3.62,7.2])block(f,0,y,.36,width,.22,.52,'#a78059');
+    block(f,0,3.58,.64,width,.19,.9,'#836045');
+    for(let i=0;i<count;i++){
+      const step=width/count,x=(i+.5)*step-width/2;
+      for(const y of [.58,4.24]){
+        arch(f,x,y,.41,step*.79,2.56,'#9b6749');
+        arch(f,x,y+.08,.51,step*.64,2.35,'#d7cbb4');
+        arch(f,x,y+.19,.61,step*.51,2.06,'#48433c');
+        block(f,x,y+1.15,.73,step*.51,.07,.07,'#c7c2ae');
+        block(f,x,y+1.13,.73,.067,1.91,.067,'#c7c2ae');
+      }
+    }
+    if(count===8){
+      for(let i=0;i<3;i++) block(f,0,.085+i*.16,.82+(2-i)*.37,5.9,.17,1.0,'#aaa292');
+      const ramp=block(f,-6,.23,1.08,5.1,.18,1.06,'#b1aa9c');ramp.rotation.z=.09;
+      const rail=block(f,-6,1.02,1.58,5.1,.048,.048,'#9b9e91');rail.rotation.z=.09;
+      for(let i=0;i<5;i++)block(f,-8.4+i*1.16,.65+i*.1,1.58,.045,.58,.045,'#9b9e91');
+    }
+  }
+}
+const paint=['#d7c4a4','#c19261','#e0d9c6','#b8694e','#d4aa60','#bdb3a0','#ac8c75'];
+function homes(world,ring,height,index,walkable) {
+  for(let i=1;i<ring.length;i++){
+    const a=ring[i-1],b=ring[i],dx=b[0]-a[0],dz=b[1]-a[1],width=Math.hypot(dx,dz);
+    if(width<2.8)continue;
+    const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,nx=-dz/width,nz=dx/width;
+    const forward=walkable(mx+nx*1.4,mz+nz*1.4);
+    const backward=walkable(mx-nx*1.4,mz-nz*1.4);
+    if(!forward&&!backward)continue;
+    const f=forward?facade(world,a,b):facade(world,b,a);
+    const bays=Math.max(1,Math.floor(width/2.5));
+    block(f,0,height-.15,.19,width,.24,.31,'#695346');
+    block(f,0,.28,.05,width,.56,.1,'#928473');
+    for(let k=0;k<bays;k++){
+      const x=(k+.5)*width/bays-width/2;
+      block(f,x,1.25,.12,Math.min(1.63,width/bays*.67),2.22,.19,k===0?'#523d33':'#514c40');
+      for(let y=3.35;y<height-1.3;y+=2.9){
+        const trim=index%3===0?'#e1d8c6':'#c3ab8d';
+        block(f,x,y,.13,1.23,1.76,.18,trim);
+        block(f,x,y,.24,.91,1.47,.07,'#424e4d');
+        block(f,x,y,.29,.045,1.48,.04,trim);
+        if(index%5!==0){
+          block(f,x,y-.82,.44,1.43,.13,.69,trim);
+          block(f,x,y-.24,.75,1.35,.055,.05,'#393c35');
+          for(let j=-3;j<=3;j++)block(f,x+j*.19,y-.49,.75,.026,.55,.037,'#393c35');
+        }
+      }
+    }
+  }
+}
+function batchBoxes(world){
+  world.updateMatrixWorld(true);
+  const groups=new Map();
+  world.traverse(o=>{if(o.geometry===box){
+    if(!groups.has(o.material))groups.set(o.material,[]);
+    groups.get(o.material).push(o);
+  }});
+  for(const [mat,objects] of groups){
+    const instances=new T.InstancedMesh(box,mat,objects.length);
+    objects.forEach((o,i)=>{instances.setMatrixAt(i,o.matrixWorld);o.removeFromParent();});
+    instances.castShadow=instances.receiveShadow=true;world.add(instances);
+  }
+}
+export function makeWorld(scene,data) {
+  const world=new T.Group();scene.add(world);
+  const plaza=data.streets.find(s=>s.id==='22977517').points;
+  const roads=data.streets.filter(s=>!s.area).map(s=>({...s,width:s.kind==='tertiary'?7:s.kind==='pedestrian'?3.5:5.4}));
+  const allPolygons=data.buildings.flatMap(b=>b.polygons);
+  const blocks=(x,z)=>allPolygons.some(([r,...holes])=>inside(x,z,r)&&!holes.some(h=>inside(x,z,h)));
+  const dist=(x,z,a,b)=>{
+    const dx=b[0]-a[0],dz=b[1]-a[1],u=T.MathUtils.clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);
+    return Math.hypot(x-a[0]-u*dx,z-a[1]-u*dz);
+  };
+  const near=(s,x,z,margin)=>s.points.some((b,i)=>i&&dist(x,z,s.points[i-1],b)<s.width/2+margin);
+  const walkable=(x,z)=>inside(x,z,plaza)||roads.some(s=>near(s,x,z,1.6))||(x<-27&&x>-43&&z>7&&z<32);
+  block(world,0,-.35,0,450,.6,450,'#8e8272');
+  for(const s of roads)for(let i=1;i<s.points.length;i++){
+    const a=s.points[i-1],b=s.points[i],dx=b[0]-a[0],dz=b[1]-a[1];
+    block(world,(a[0]+b[0])/2,-.067,(a[1]+b[1])/2,Math.hypot(dx,dz)+.15,.05,s.width,'#696860',Math.atan2(-dz,dx));
+  }
+  const paving=stone('#a6a59b','#827e72',6,6,3.9);
+  const plazaMesh=new T.Mesh(new T.ShapeGeometry(shape([plaza])),paving);
+  plazaMesh.rotation.x=Math.PI/2;paving.side=T.DoubleSide;plazaMesh.receiveShadow=true;world.add(plazaMesh);
+  for(let x=-42;x<38;x+=6.5)for(let z=-27;z<33;z+=6.5){
+    if([[x,z],[x+5.9,z],[x,z+5.9]].every(([a,b])=>inside(a,b,plaza))){
+      block(world,x+2.95,.008,z,5.9,.01,.46,'#c2af8c');
+      block(world,x,.009,z+2.95,.46,.01,5.9,'#c2af8c');
+    }
+  }
+  const brick=stone('#a66a47','#9c795d',8,16,2.4),ashlar=stone('#af9069','#91785a',5,9,3.6);
+  data.buildings.forEach((b,index)=>{
+    const landmark=b.ref==='5840028WM8854S'?'church':b.ref==='5539343WM8853N'?'market':'';
+    const height=landmark==='church'?11.8:landmark==='market'?7.05:(b.floors||3+(index%4===0?1:index%7===0?-1:0))*2.94+.5;
+    for(const rings of b.polygons){
+      polygon(world,rings,height,landmark==='church'?ashlar:landmark==='market'?brick:paint[index%paint.length],index%3?'#875942':'#9e674a');
+      if(!landmark)homes(world,rings[0],height,index,walkable);
+    }
+  });
+  church(world,ashlar);
+  market(world,brick);
+  const furniture=[[-29,3],[-32,17],[-14,-8],[4,-15],[19,-13],[24,-3],[26,5],[19,8],[-11,13],[-18,16]];
+  furniture.forEach(([x,z],i)=>{
+    if(blocks(x,z))return;
+    if(i%3===0){
+      block(world,x,2.65,z,.14,5.3,.14,'#404a49');
+      block(world,x,.27,z,.27,.54,.27,'#494b42');
+      for(const s of [-1,1]){
+        block(world,x+s*.42,4.85,z,.82,.09,.11,'#414847');
+        block(world,x+s*.83,4.82,z,.36,.15,.25,'#d3c9ac');
+      }
+    }else{
+      block(world,x,.19,z,.99,.38,.99,'#8e6e52');
+      block(world,x,1.12,z,.17,1.85,.17,'#5e4d37');
+      for(let j=0;j<4;j++){
+        const m=new T.Mesh(sphere,material(['#46613a','#526d43','#5c7546','#405d3b'][j]));
+        m.position.set(x+(j-1.5)*.24,2.14+(j%2)*.34,z+Math.sin(j)*.34);
+        m.scale.set(.73,.65,.64);m.castShadow=true;world.add(m);
+      }
+    }
+  });
+  for(const [x,z] of [[-13,6],[-8,4],[12,4]]){
+    block(world,x,.27,z,2.45,.54,.69,'#d0c3ac');
+    block(world,x,.555,z,2.26,.075,.53,'#754e3c');
+  }
+  batchBoxes(world);
+  return {plaza,roads,walkable,blocks,streetAt:(x,z)=>inside(x,z,plaza)?'Plaza del Raso':roads.find(s=>s.name&&near(s,x,z,2.8))?.name||'Casco histórico'};
+}
