@@ -7,6 +7,7 @@ import {buildTownHall,HALL_REF,makeTownHallSite} from './calahorra-town-hall.js'
 import {makeStreetGrade,surfacedIds} from './calahorra-streets.js';
 import {makeTerrain,projectSegment} from './calahorra-terrain.js';
 import {historicFronts, frontage} from './calahorra-facades.js';
+import {addRecognizableLandmarks,landmarkBuildingRefs} from './calahorra-landmarks.js';
 
 const box = new T.BoxGeometry(1,1,1);
 const sphere = new T.IcosahedronGeometry(1,2);
@@ -405,7 +406,10 @@ export function makeWorld(scene,data,elevation) {
     const surveyed=historicFronts[b.ref];
     const streetEntry=martiresBuildings[b.ref];
     const floors=b.floors||3+(index%4===0?1:index%7===0?-1:0);
-    const height=surveyed?.height??(landmark==='church'?11.8:landmark==='market'?7.05:landmark==='parador'?3.25*Math.max(4,floors):
+    const landmarkHeight=b.ref==='osm-ext:500323602'?12.4:b.ref==='osm-ext:1342493843'?14.4:
+      b.ref==='osm-ext:1565321291'?12.5:b.ref==='osm-ext:1565321292'?12.5:b.ref==='osm-ext:1565321293'?11.2:
+      b.ref==='osm-ext:1565322860'?12.4:null;
+    const height=landmarkHeight??surveyed?.height??(landmark==='church'?11.8:landmark==='market'?7.05:landmark==='parador'?3.25*Math.max(4,floors):
       3.15+Math.max(0,floors-1)*2.8+.46);
     for(const rings of b.polygons){
       const ring=rings[0];
@@ -413,7 +417,9 @@ export function makeWorld(scene,data,elevation) {
       const base=levels[Math.floor(levels.length/2)];
       const foundation=levels[0]-.45;
       const b5Walls=['#e1d8c6','#d7c8b3','#c8c8bd','#d8c4ad'];
-      const wall=surveyed?.wall?material(surveyed.wall):streetEntry?.style==='brick'?brick:streetEntry?material(streetEntry.wall):najerillaBuildings.has(b.ref)?material(b5Walls[index%b5Walls.length]):landmark==='parador'?brick:landmark==='church'?ashlar:
+      const landmarkWall=b.ref==='osm-ext:500323602'||b.ref==='osm-ext:1565322860'?'#9b7056':
+        b.ref==='osm-ext:1342493843'?'#d8d5cc':b.ref.startsWith('osm-ext:156532129')?'#c5b99f':null;
+      const wall=landmarkWall?material(landmarkWall):surveyed?.wall?material(surveyed.wall):streetEntry?.style==='brick'?brick:streetEntry?material(streetEntry.wall):najerillaBuildings.has(b.ref)?material(b5Walls[index%b5Walls.length]):landmark==='parador'?brick:landmark==='church'?ashlar:
         landmark==='market'||index%6===0||floors>=6?brick:stucco[index%paint.length];
       const centre=ring.slice(0,-1).reduce((p,v)=>[p[0]+v[0]/(ring.length-1),p[1]+v[1]/(ring.length-1)],[0,0]);
       const planilloFront=centre[0]>=180&&centre[0]<=435&&centre[1]>=-40&&centre[1]<=135&&planilloRoads.some(s=>near(s,centre[0],centre[1],4.2));
@@ -426,7 +432,7 @@ export function makeWorld(scene,data,elevation) {
       }
       else polygon(world,rings,height+base-foundation,wall,index%3?'#875942':'#9e674a',foundation);
       const style=b.ref==='5840001WM8854S'?'raso-red':b.ref==='5640917WM8854S'?'raso-white':floors>=6?'apartment':null;
-      if(!coarse&&(!landmark||landmark==='parador')&&!surveyed)homes(world,joinFrontEdges(ring),height,index,walkable,buildingAt,base,grade,routeDistance,style,streetEntry,b.ref,najerillaBuildings.has(b.ref)?najerillaRoad:null);
+      if(!coarse&&(!landmark||landmark==='parador')&&!surveyed&&!landmarkBuildingRefs.has(b.ref))homes(world,joinFrontEdges(ring),height,index,walkable,buildingAt,base,grade,routeDistance,style,streetEntry,b.ref,najerillaBuildings.has(b.ref)?najerillaRoad:null);
     }
   });
   const tools={block,stone,material,facade,arch,shape,terrain,grade};
@@ -435,6 +441,7 @@ export function makeWorld(scene,data,elevation) {
   church(world,ashlar,grade);
   market(world,brick,grade);
   sanAndresArch(world,grade,furnitureCollisions,brick);
+  addRecognizableLandmarks(world,data,grade,{block,material,arch});
   const furniture=[[-29,3],[-32,17],[-14,-8],[4,-15],[19,-13],[24,-3],[26,5],[19,8],[-11,13],[-18,16]];
   furniture.forEach(([x,z],i)=>{
     if(blocks(x,z))return;
