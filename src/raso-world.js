@@ -331,7 +331,8 @@ export function makeWorld(scene,data,elevation) {
   }
   const brick=stone('#a66a47','#9c795d',8,16,2.4),ashlar=stone('#af9069','#91785a',5,9,3.6);
   const stucco=paint.map(color=>stone(color,color,3,3,4.4));
-  const coarseBuildings=new Map(),fineBounds=[-1150,180,-1350,130];
+  const coarseChunks=new Map(),loadedChunks=new Map(),chunkSize=220;
+  const fineBounds=[-900,180,-680,180];
   data.buildings.forEach((b,index)=>{
     if(b===hallBuilding)return;
     const landmark=b.landmark|| (b.ref==='5840028WM8854S'?'church':b.ref==='5539343WM8853N'?'market':'');
@@ -350,13 +351,17 @@ export function makeWorld(scene,data,elevation) {
         landmark==='market'||index%6===0||floors>=6?brick:stucco[index%paint.length];
       const centre=ring.slice(0,-1).reduce((p,v)=>[p[0]+v[0]/(ring.length-1),p[1]+v[1]/(ring.length-1)],[0,0]);
       const coarse=b.ref.startsWith('osm-ext:')&&!(centre[0]>=fineBounds[0]&&centre[0]<=fineBounds[1]&&centre[1]>=fineBounds[2]&&centre[1]<=fineBounds[3]);
-      if(coarse)polygonBatch(rings,height+base-foundation,wall,material(index%3?'#875942':'#9e674a'),foundation,coarseBuildings);
+      if(coarse){
+        const key=Math.floor(centre[0]/chunkSize)+','+Math.floor(centre[1]/chunkSize);
+        if(!coarseChunks.has(key))coarseChunks.set(key,[]);
+        coarseChunks.get(key).push({rings,height:height+base-foundation,wall,
+          roof:material(index%3?'#875942':'#9e674a'),y:foundation});
+      }
       else polygon(world,rings,height+base-foundation,wall,index%3?'#875942':'#9e674a',foundation);
       const style=b.ref==='5840001WM8854S'?'raso-red':b.ref==='5640917WM8854S'?'raso-white':floors>=6?'apartment':null;
       if(!coarse&&(!landmark||landmark==='parador')&&!surveyed)homes(world,joinFrontEdges(ring),height,index,walkable,buildingAt,base,grade,routeDistance,style,streetEntry,b.ref,najerillaBuildings.has(b.ref)?najerillaRoad:null);
     }
   });
-  finishPolygonBatches(world,coarseBuildings);
   const tools={block,stone,material,facade,arch,shape,terrain,grade};
   if(hallBuilding)buildTownHall(world,hallBuilding,hall,{...tools,polygon});
   for(const entry of Object.values(historicFronts))entry.draw(world,tools);
@@ -407,12 +412,34 @@ export function makeWorld(scene,data,elevation) {
   const canDrive=(x,z)=>x>minX&&x<maxX&&z>minZ&&z<maxZ&&isRoad(x,z)&&!blocks(x,z);
   terrain.finish(world);
   batchBoxes(world);
+  function streamBuildings(x,z,budget=1){
+    for(const [key,group] of loadedChunks){
+      const [cx,cz]=key.split(',').map(Number);
+      if(Math.hypot((cx+.5)*chunkSize-x,(cz+.5)*chunkSize-z)>1100){
+        world.remove(group);
+        group.traverse(object=>{if(object.isMesh)object.geometry.dispose();});
+        loadedChunks.delete(key);
+      }
+    }
+    const pending=[...coarseChunks.keys()].filter(key=>!loadedChunks.has(key)).map(key=>{
+      const [cx,cz]=key.split(',').map(Number);
+      return {key,distance:Math.hypot((cx+.5)*chunkSize-x,(cz+.5)*chunkSize-z)};
+    }).filter(chunk=>chunk.distance<900).sort((a,b)=>a.distance-b.distance);
+    for(const {key} of pending.slice(0,budget)){
+      const group=new T.Group(),batches=new Map();
+      for(const building of coarseChunks.get(key))
+        polygonBatch(building.rings,building.height,building.wall,building.roof,building.y,batches);
+      finishPolygonBatches(group,batches);
+      group.name='urban-buildings:'+key;
+      world.add(group);loadedChunks.set(key,group);
+    }
+  }
   const extendedRoutes=data.route.extendedRoutes||[];
   const extendedRouteRoads=extendedRoutes.filter(r=>Array.isArray(r.points)&&r.points.length>1)
     .map(r=>({name:r.label,points:r.points,width:2.8}));
   const extendedIds=new Set(extendedRoutes.flatMap(r=>r.streetIds||[]));
   for(const s of roads)if(extendedIds.has(s.id.split(':')[1]))extendedRouteRoads.push({name:s.name,points:s.points,width:2.4});
-  return {plaza,roads,walkable,blocks,canDrive,car:route.car,grade,animate:route.animate,metresAboveSeaLevel:terrain.zero,routeRoads:[...route.routeRoads,...extendedRouteRoads],island:route.island,
+  return {plaza,roads,walkable,blocks,canDrive,car:route.car,grade,animate:route.animate,streamBuildings,metresAboveSeaLevel:terrain.zero,routeRoads:[...route.routeRoads,...extendedRouteRoads],island:route.island,
     streetAt:(x,z)=>inside(x,z,plaza)?'Plaza del Raso':
       Math.hypot(x+292,z+199)<31?'Glorieta de Quintiliano':
       roads.find(s=>s.name&&near(s,x,z,3.8))?.name||'Casco histórico'};

@@ -30,6 +30,16 @@ def tags(element):
     return {tag.get("k"): tag.get("v") for tag in element.findall("tag")}
 
 
+def point_in_ring(point, ring):
+    x, z = point
+    hit = False
+    for i, (a, b) in enumerate(ring):
+        c, d = ring[i - 1]
+        if (b > z) != (d > z) and x < (c - a) * (z - b) / (d - b) + a:
+            hit = not hit
+    return hit
+
+
 def clip(a, b, bounds):
     dx, dz = b[0] - a[0], b[1] - a[1]
     lo, hi = 0.0, 1.0
@@ -81,6 +91,19 @@ def main(osm_path):
     root = ET.parse(osm_path).getroot()
     nodes = {node.get("id"): local(float(node.get("lat")), float(node.get("lon")))
              for node in root.findall("node")}
+    industrial = []
+    for way in root.findall("way"):
+        meta = tags(way)
+        use = meta.get("landuse")
+        refs = [node.get("ref") for node in way.findall("nd")]
+        if use not in {"industrial", "retail"} or len(refs) < 4 or refs[0] != refs[-1]:
+            continue
+        points = [nodes[ref] for ref in refs[:-1] if ref in nodes]
+        if len(points) < 3:
+            continue
+        centre = (sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points))
+        if use == "industrial" or (use == "retail" and centre[0] < -1000):
+            industrial.append(points)
     existing_ids = set()
     segment_counts = {}
     for street in city["streets"]:
@@ -115,6 +138,10 @@ def main(osm_path):
         # Unnamed service lines are usually parking aisles or building access,
         # rather than streets between neighbourhoods.
         if highway == "service" and not meta.get("name"):
+            continue
+        centre = (sum(point[0] for point in points) / len(points),
+                  sum(point[1] for point in points) / len(points))
+        if any(point_in_ring(centre, ring) for ring in industrial):
             continue
         paths = clipped_paths(points, bounds)
         for path in paths:

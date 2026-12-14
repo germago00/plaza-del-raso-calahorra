@@ -68,6 +68,16 @@ def in_bounds(p):
     return BOUNDS[0] <= p[0] <= BOUNDS[1] and BOUNDS[2] <= p[1] <= BOUNDS[3]
 
 
+def point_in_ring(point, ring):
+    x, z = point
+    hit = False
+    for i, (a, b) in enumerate(ring):
+        c, d = ring[i - 1]
+        if (b > z) != (d > z) and x < (c - a) * (z - b) / (d - b) + a:
+            hit = not hit
+    return hit
+
+
 def clip_segment(a, b, bounds):
     """Return the t range of a line segment inside a rectangle, if any."""
     dx, dz = b[0] - a[0], b[1] - a[1]
@@ -145,6 +155,19 @@ def main(osm_path, dem_path, urban=False):
         if len(points) >= 2:
             ways[way.get("id")] = (meta, points)
 
+    excluded_areas = []
+    for meta, points in ways.values():
+        use = meta.get("landuse")
+        if use not in {"industrial", "retail"} or points[0] != points[-1] or len(points) < 4:
+            continue
+        ring = points[:-1]
+        centre = [sum(p[i] for p in ring) / len(ring) for i in range(2)]
+        if use == "industrial" or (use == "retail" and centre[0] < -1000):
+            excluded_areas.append(ring)
+
+    def excluded(point):
+        return any(point_in_ring(point, ring) for ring in excluded_areas)
+
     route_groups = {}
     for group, ids in ROUTE_WAYS.items():
         route_groups[group] = []
@@ -175,6 +198,9 @@ def main(osm_path, dem_path, urban=False):
     hall = next((b for b in legacy["buildings"] if b.get("landmark") == "hall"), None)
     hall_ref = hall.get("ref") if hall else None
     for identity, (meta, pts) in ways.items():
+        way_centre = [sum(p[i] for p in pts) / len(pts) for i in range(2)]
+        if excluded(way_centre):
+            continue
         highway = meta.get("highway")
         closed = len(pts) >= 4 and pts[0] == pts[-1]
         if highway and (not closed or meta.get("area") == "yes") and (not urban or highway in URBAN_HIGHWAYS):
@@ -217,7 +243,7 @@ def main(osm_path, dem_path, urban=False):
             centre = [sum(p[i] for p in ring) / len(ring) for i in range(2)]
             # The Raso's Catastro footprints are kept verbatim below.
             in_old_scene = old_bounds[0] <= centre[0] <= old_bounds[1] and old_bounds[2] <= centre[1] <= old_bounds[3]
-            if (urban or route_distance(centre) < 145) and not in_old_scene and (not urban or in_bounds(centre)):
+            if (urban or route_distance(centre) < 145) and not in_old_scene and (not urban or in_bounds(centre)) and not excluded(centre):
                 floors = meta.get("building:levels", "")
                 buildings.append(dict(
                     ref="osm:" + identity, name=meta.get("name", ""),
@@ -238,7 +264,7 @@ def main(osm_path, dem_path, urban=False):
         if not (meta.get("name") or meta.get("shop") or meta.get("amenity") or meta.get("tourism")):
             continue
         point = nodes.get(node.get("id"))
-        if point and in_bounds(point) and (urban or route_distance(point) < 100):
+        if point and in_bounds(point) and (urban or route_distance(point) < 100) and not excluded(point):
             places.append(dict(osmId=node.get("id"), name=meta.get("name", ""), point=point,
                                kind=meta.get("shop", meta.get("amenity", meta.get("tourism", "place")))))
 

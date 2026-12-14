@@ -3,7 +3,7 @@ import * as T from 'three';
 const {clamp,damp}=T.MathUtils;
 const carFootprint=[[-.81,-1.63],[.81,-1.63],[-.81,0],[.81,0],[-.81,1.64],[.81,1.64],[0,1.79],[0,-1.82]];
 
-export function createDriving({car,grade,canDrive}){
+export function createDriving({car,grade,canDrive,blocks=()=>false}){
   const {root,wheels}=car;
   let driving=false,speed=0,turn=0;
   let ax=root.position.x,az=root.position.z,heading=root.rotation.y;
@@ -38,7 +38,9 @@ export function createDriving({car,grade,canDrive}){
     const acceleration=opposing?11:push<0?3.2:5.4;
     if(brake||Math.abs(push)<.04)speed=damp(speed,0,brake?12:2.1,dt);
     else speed=clamp(speed+push*acceleration*dt,-4.5,18);
-    const legal=(x,z,h)=>carFootprint.every(([u,v])=>canDrive(...localPoint(x,z,h,u,v)));
+    // Keep the car center on the driveable street/shoulder, but let its tyres
+    // cross the curb. Solid buildings and props still test the full footprint.
+    const legal=(x,z,h)=>canDrive(x,z)&&carFootprint.every(([u,v])=>!blocks(...localPoint(x,z,h,u,v)));
     // Break fast movement into short swept steps. This prevents the footprint
     // jumping across narrow road edges and removes the speed spikes at corners.
     const steps=Math.max(1,Math.ceil(Math.abs(speed*dt)/.24));

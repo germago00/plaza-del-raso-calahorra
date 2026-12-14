@@ -60,16 +60,34 @@ function contactShadow(scene){
 
 async function initialise() {
   async function load(name, message){
-    const response=await fetch('./data/'+name+'.json?v=calahorra-urbana-2');
+    const response=await fetch('./data/'+name+'.json?v=calahorra-urbana-3');
     if(!response.ok)throw new Error(message);
     return response.json();
+  }
+  async function loadElevation(){
+    const [metaResponse,compressedResponse]=await Promise.all([
+      fetch('./data/elevation-meta.json?v=calahorra-urbana-3'),
+      fetch('./data/elevation.bin.gz?v=calahorra-urbana-3'),
+    ]);
+    if(!metaResponse.ok||!compressedResponse.ok)throw new Error('No se pudieron cargar las cotas del IGN.');
+    const meta=await metaResponse.json();
+    let binary;
+    if('DecompressionStream' in window){
+      binary=await new Response(compressedResponse.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    }else{
+      const fallback=await fetch('./data/elevation.bin?v=calahorra-urbana-3');
+      if(!fallback.ok)throw new Error('No se pudo descomprimir el relieve del IGN.');
+      binary=await fallback.arrayBuffer();
+    }
+    if(binary.byteLength!==meta.size[0]*meta.size[1]*2)throw new Error('El relieve descargado está incompleto.');
+    return {...meta,values:new Int16Array(binary)};
   }
   const look=$('visitor');
   try{look.value=localStorage.getItem('calahorra.visitor')==='woman'?'woman':'man';}catch{}
   loadVisitorModel(look.value);
   const [mapData,elevation]=await Promise.all([
     load('calahorra','No se pudo cargar el plano.'),
-    load('elevation','No se pudieron cargar las cotas del IGN.'),
+    loadElevation(),
   ]);
   const renderer=new T.WebGLRenderer({canvas,antialias:!coarse,powerPreference:'high-performance'});
   renderer.shadowMap.enabled=!coarse;
@@ -328,6 +346,7 @@ async function initialise() {
       sun.position.set(position.x-49,position.y+68,position.z-31);
       renderer.shadowMap.needsUpdate=true;
     }
+    world.streamBuildings(position.x,position.z);
     world.animate(time/1000,position);
     renderer.render(scene,camera);
   });
