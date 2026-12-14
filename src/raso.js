@@ -10,7 +10,9 @@ const views={
   cariatides:{label:'Cariátides',at:[-220.5,-152.8],toward:[-215.5,-158.8]},
   pasaje:{label:'Pasaje Díaz',at:[-173.5,-111.5],toward:[-176,-123.5]},
   baronesa:{label:'Casa de la Baronesa',at:[-90.0,-52.0],toward:[-94.0,-46.8]},
-  ayuntamiento:{label:'Ayuntamiento',at:[-305,-208],toward:[-312,-220]},
+  ayuntamiento:{label:'Ayuntamiento',at:[-305,-208],toward:[-307.25,-221.54]},
+  escalinata:{label:'Escalinata del Ayuntamiento',at:[-304.10,-218.99],toward:[-306.96,-221.88]},
+  porticos:{label:'Soportal del Ayuntamiento',at:[-308.10,-223.00],toward:[-303.21,-228.00]},
   cavas:{label:'Cruce de Cavas',at:[-148.0,-90.0],toward:[-104,-59]},
   sol:{label:'Cruce del Sol',at:[-112.5,-65.25],toward:[-86,-48]},
   glorieta:{label:'Glorieta',at:[-269,-203],toward:[-295,-201]},
@@ -91,7 +93,7 @@ async function initialise() {
     avatar.root.rotation.y=yaw;avatar.resetTransition();phase=0;
     avatar.root.position.copy(position);tilt=.25;snap=true;
   }
-  visit(views.ayuntamiento);resize();addEventListener('resize',resize);
+  visit(views[new URLSearchParams(location.search).get('vista')==='soportal'?'porticos':'ayuntamiento']);resize();addEventListener('resize',resize);
 
   function pass(x,z){
     if(x < -326 || x > 78 || z < -254 || z > 82 || !world.walkable(x,z))return false;

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {addRoute} from './calahorra-route.js';
+import {buildTownHall,HALL_REF,makeTownHallSite} from './calahorra-town-hall.js';
 import {makeStreetGrade,surfacedIds} from './calahorra-streets.js';
 import {makeTerrain,projectSegment} from './calahorra-terrain.js';
 import {historicFronts, frontage} from './calahorra-facades.js';
@@ -228,10 +229,11 @@ export function makeWorld(scene,data,elevation) {
   const world=new T.Group();scene.add(world);
   const plaza=data.streets.find(s=>s.id==='22977517').points;
   const roads=data.streets.filter(s=>!s.area).map(s=>({...s,width:s.kind==='tertiary'?7:s.kind==='pedestrian'?3.5:5.4}));
-  const allPolygons=data.buildings.flatMap(b=>b.polygons);
+  const hallBuilding=data.buildings.find(b=>b.ref===HALL_REF);
+  const allPolygons=data.buildings.flatMap(b=>b.polygons.map(rings=>({rings,hall:b===hallBuilding})));
   const tiles=new Map(), tileSize=20;
   for(const polygon of allPolygons){
-    const ring=polygon[0];
+    const ring=polygon.rings[0];
     const tilesAt=(i)=>ring.map(p=>Math.floor(p[i]/tileSize));
     const a=tilesAt(0),b=tilesAt(1);
     for(let x=Math.min(...a);x<=Math.max(...a);x++)for(let z=Math.min(...b);z<=Math.max(...b);z++){
@@ -240,9 +242,14 @@ export function makeWorld(scene,data,elevation) {
       tiles.get(key).push(polygon);
     }
   }
-  const buildingAt=(x,z)=>(tiles.get(Math.floor(x/tileSize)+','+Math.floor(z/tileSize))||[]).some(([r,...holes])=>inside(x,z,r)&&!holes.some(h=>inside(x,z,h)));
   const terrain=makeTerrain(elevation);
-  const grade=makeStreetGrade(roads,terrain.height);
+  const streetGrade=makeStreetGrade(roads,terrain.height);
+  const hall=makeTownHallSite(data,streetGrade);
+  const grade=hall.grade;
+  const buildingAt=(x,z)=>(tiles.get(Math.floor(x/tileSize)+','+Math.floor(z/tileSize))||[]).some(({rings:[r,...holes],hall:isHall})=>{
+    if(!inside(x,z,r)||holes.some(h=>inside(x,z,h)))return false;
+    return !isHall||hall.local(x,z)[1]<=hall.rear;
+  });
   const dist=(x,z,a,b)=>projectSegment(x,z,a,b).distance;
   const near=(s,x,z,margin)=>s.points.some((b,i)=>i&&dist(x,z,s.points[i-1],b)<s.width/2+margin);
   const routeCentres=roads.filter(s=>data.route.ids.includes(s.id)).flatMap(s=>
@@ -251,9 +258,9 @@ export function makeWorld(scene,data,elevation) {
   let route;
   const furnitureCollisions=[];
   const propAt=(props,x,z)=>props.some(([a,b,r])=>(x-a)**2+(z-b)**2<r*r);
-  const blocks=(x,z)=>buildingAt(x,z)||propAt(furnitureCollisions,x,z)||(route&&(inside(x,z,route.island)||
+  const blocks=(x,z)=>buildingAt(x,z)||hall.blocks(x,z)||propAt(furnitureCollisions,x,z)||(route&&(inside(x,z,route.island)||
     propAt(route.props,x,z)))||false;
-  const walkable=(x,z)=>inside(x,z,plaza)||inside(x,z,data.route.mercadal)||roads.some(s=>near(s,x,z,surfacedIds.has(s.id)?5.6:2.4))||(x<-27&&x>-43&&z>7&&z<32);
+  const walkable=(x,z)=>hall.walkable(x,z)||inside(x,z,plaza)||inside(x,z,data.route.mercadal)||roads.some(s=>near(s,x,z,surfacedIds.has(s.id)?5.6:2.4))||(x<-27&&x>-43&&z>7&&z<32);
   terrain.base(world,'#8e8272');
   const drivable=stone('#696966','#676762',1,1,1.3);
   const layer=(ring,mat,y)=>terrain.surface(new T.ShapeGeometry(shape([ring])),mat,y);
@@ -280,10 +287,11 @@ export function makeWorld(scene,data,elevation) {
   const brick=stone('#a66a47','#9c795d',8,16,2.4),ashlar=stone('#af9069','#91785a',5,9,3.6);
   const stucco=paint.map(color=>stone(color,color,3,3,4.4));
   data.buildings.forEach((b,index)=>{
+    if(b===hallBuilding)return;
     const landmark=b.landmark|| (b.ref==='5840028WM8854S'?'church':b.ref==='5539343WM8853N'?'market':'');
     const surveyed=historicFronts[b.ref];
     const floors=b.floors||3+(index%4===0?1:index%7===0?-1:0);
-    const height=surveyed?.height??(landmark==='hall'?8.1:landmark==='church'?11.8:landmark==='market'?7.05:
+    const height=surveyed?.height??(landmark==='church'?11.8:landmark==='market'?7.05:
       3.15+Math.max(0,floors-1)*2.8+.46);
     for(const rings of b.polygons){
       const ring=rings[0];
@@ -291,13 +299,14 @@ export function makeWorld(scene,data,elevation) {
       const base=levels[Math.floor(levels.length/2)];
       const foundation=levels[0]-.45;
       const wall=surveyed?.wall?material(surveyed.wall): landmark==='church'?ashlar:
-        landmark==='market'||landmark==='hall'||index%6===0||floors>=6?brick:stucco[index%paint.length];
+        landmark==='market'||index%6===0||floors>=6?brick:stucco[index%paint.length];
       polygon(world,rings,height+base-foundation,wall,index%3?'#875942':'#9e674a',foundation);
       const style=b.ref==='5840001WM8854S'?'raso-red':b.ref==='5640917WM8854S'?'raso-white':floors>=6?'apartment':null;
       if(!landmark&&!surveyed)homes(world,joinFrontEdges(ring),height,index,walkable,buildingAt,base,grade,routeDistance,style);
     }
   });
   const tools={block,stone,material,facade,arch,shape,terrain,grade};
+  if(hallBuilding)buildTownHall(world,hallBuilding,hall,{...tools,polygon});
   for(const entry of Object.values(historicFronts))entry.draw(world,tools);
   church(world,ashlar,grade);
   market(world,brick,grade);

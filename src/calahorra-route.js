@@ -8,30 +8,10 @@ export function addRoute(world, data, roads, blocks, tools) {
   const light = stone('#b4aea2','#979184',5,8,2.1);
   const parking = stone('#90867c','#70685e',6,11,2.25);
   const pavers = stone('#a59c8c','#81796a',5,8,2.4);
-  const red = stone('#a45942','#ac806a',9,20,2.6);
   const cream = '#bc9f74';
   const props = [];
   const roundedMeshes = new Map();
   const ball = new T.SphereGeometry(1,10,7);
-
-  function lettering(parent,text,x,y,z,width,height,background,foreground,font='Georgia'){
-    const canvas=document.createElement('canvas');
-    canvas.width=1024;
-    canvas.height=128;
-    const c=canvas.getContext('2d');
-    if(background){c.fillStyle=background;c.fillRect(0,0,canvas.width,canvas.height);}
-    c.fillStyle=foreground;
-    c.font='600 74px '+font;
-    c.textAlign='center';
-    c.textBaseline='middle';
-    c.fillText(text,512,66,1000);
-    const map=new T.CanvasTexture(canvas);
-    map.colorSpace=T.SRGBColorSpace;
-    const mesh=new T.Mesh(new T.PlaneGeometry(width,height),
-      new T.MeshStandardMaterial({map,transparent:!background,alphaTest:.14,roughness:.88}));
-    mesh.position.set(x,y,z);
-    parent.add(mesh);
-  }
 
   function ground(ring,y,mat,profile=terrain.height) {
     terrain.surface(new T.ShapeGeometry(shape([ring])),mat,y,profile);
@@ -115,7 +95,6 @@ export function addRoute(world, data, roads, blocks, tools) {
   ground(island,.13,material('#78945a'));
   ground(ring.map(p=>junction.map((v,i)=>v+(p[i]-v)*.81)),.076,light);
   ground(mercadal,.025,pavers);
-  ground([[-318,-212.7],[-298.5,-231.2],[-295.7,-227.7],[-313.6,-209.6]],.043,light);
   for(let i=0;i<14;i++){
     const z=-238-i*4;
     const x=-269+i*3.8;
@@ -175,54 +154,6 @@ export function addRoute(world, data, roads, blocks, tools) {
   rounded(statue[0],statueBase+2.85,statue[1],.38,.75,.32,'#c3b397');
   rounded(statue[0]+.12,statueBase+3.54,statue[1],.18,.21,.17,'#c3b397');
   for(let i=0;i<5;i++)rounded(statue[0]-.27+i*.12,statueBase+2.69,statue[1]+.20,.09,.48,.18,'#b6a78b');
-
-  const hall=facade(world,[-316.89,-213.28],[-299.22,-231.38],grade(-307.3,-221.2));
-  const width=25.3;
-  block(hall,0,.20,.63,18.05,.39,1.08,'#a88e72');
-  block(hall,0,.085,1.05,18.12,.16,.66,'#b3a38e');
-  block(hall,0,4.25,.04,width,8.5,.36,red);
-  block(hall,0,4.75,.34,17.4,.51,.8,cream);
-  block(hall,0,4.35,.39,17.4,.30,.67,'#9b7955');
-  for(let i=-2;i<=2;i++){
-    const x=i*3.18;
-    arch(hall,x,.36,.24,3.02,3.62,cream);
-    arch(hall,x,.39,.36,2.62,3.04,'#3c2b26');
-    block(hall,x,5.95,.265,1.62,2.12,.21,cream);
-    block(hall,x,5.93,.40,1.26,1.71,.12,'#69423a');
-    block(hall,x,5.02,.52,1.95,.26,.45,'#655b45');
-    for(let k=0;k<5;k++)rounded(hall.position.x+Math.cos(hall.rotation.y)*(x+(k-2)*.31)+Math.sin(hall.rotation.y)*.57,
-      5.19,hall.position.z-Math.sin(hall.rotation.y)*(x+(k-2)*.31)+Math.cos(hall.rotation.y)*.57,.14,.12,.14,k%2?'#a14643':'#5f743d');
-  }
-  block(hall,0,3.98,.342,17.2,.35,.27,cream);
-  lettering(hall,'C A S A   C O N S I S T O R I A L',0,3.99,.485,12.1,.51,null,'#4c3525');
-  for(let i=-38;i<=38;i++)block(hall,i*.22,5.12,.63,.036,.71,.04,'#40352a');
-  block(hall,0,5.49,.65,17.1,.053,.08,'#40352a');
-  block(hall,0,7.23,.40,2.1,2.6,.34,cream);
-  for(const sign of [-1,1]){
-    const x=sign*10.4;
-    block(hall,x,5.35,-1.7,5.1,10.7,4.15,red);
-    block(hall,x,10.69,-1.7,5.43,.30,4.57,cream);
-    const roof=new T.Mesh(new T.ConeGeometry(3.84,1.65,4),material('#80543d'));
-    roof.rotation.y=Math.PI/4;roof.position.set(x,11.62,-1.7);roof.castShadow=true;hall.add(roof);
-    const clock=new T.Mesh(new T.CircleGeometry(.54,32),material('#eae4d7'));
-    clock.position.set(x,9.1,.394);hall.add(clock);
-    for(let i=0;i<12;i++){
-      const a=i*Math.PI/6,m=block(hall,x+Math.sin(a)*.45,9.1+Math.cos(a)*.45,.405,.027,.077,.022,'#3e3a32');
-      m.rotation.z=-a;
-    }
-    block(hall,x+.12,9.10,.42,.29,.034,.03,'#3e3a32');
-    block(hall,x,9.26,.42,.032,.33,.03,'#3e3a32');
-    arch(hall,x,5.12,.40,2.1,2.75,'#72463b');
-    for(let i=-1;i<=1;i++){
-      arch(hall,x+i*1.08,9.89,.38,.42,.48,'#654838');
-    }
-  }
-  for(const [i,colors] of [['-1',['#c89838','#b13d3e']],[0,['#f2ce4f','#ad3132']],[1,['#354b86','#d4b351']]]){
-    const x=Number(i)*.83;
-    block(hall,x,6.45,.80,.045,2.55,.045,'#c8b487');
-    block(hall,x+.32,7.12,.8,.67,.68,.04,colors[0]);
-    for(const dy of [-.27,.27])block(hall,x+.32,7.12+dy,.828,.67,.14,.024,colors[1]);
-  }
 
   for(const s of roads.filter(s=>surfacedIds.has(s.id))){
     let spacing=8, counter=0;
