@@ -9,21 +9,20 @@ const $=id=>document.getElementById(id);
 const canvas=$('scene');
 const coarse=matchMedia('(pointer:coarse)').matches;
 const views={
-  cariatides:{label:'Cariátides',at:[-220.5,-152.8],toward:[-215.5,-158.8]},
-  pasaje:{label:'Pasaje Díaz',at:[-173.5,-111.5],toward:[-176,-123.5]},
-  baronesa:{label:'Casa de la Baronesa',at:[-90.0,-52.0],toward:[-94.0,-46.8]},
   ayuntamiento:{label:'Ayuntamiento',at:[-305,-208],toward:[-307.25,-221.54]},
   escalinata:{label:'Escalinata del Ayuntamiento',at:[-304.10,-218.99],toward:[-306.96,-221.88]},
-  porticos:{label:'Soportal del Ayuntamiento',at:[-308.10,-223.00],toward:[-303.21,-228.00]},
   coche:{label:'Coche junto a Quintiliano',at:[-268.58,-194.97],toward:[-266.63,-193.11]},
   teatro:{label:'Cruce de Mártires y Teatro',at:[-239.2,-171.3],toward:[-232,-176]},
   cavas:{label:'Cruce de Cavas',at:[-148.0,-90.0],toward:[-104,-59]},
-  sol:{label:'Cruce del Sol',at:[-112.5,-65.25],toward:[-86,-48]},
   glorieta:{label:'Glorieta de Quintiliano',at:[-278.0,-216.9],toward:[-292,-197]},
   grande:{label:'Calle Grande',at:[-102,-59],toward:[-31,-12]},
+  mayor:{label:'Calle Mayor',at:[110,64],toward:[139,85]},
   plaza:{label:'Plaza',at:[-17,5],toward:[29,-2]},
   santiago:{label:'Santiago',at:[8,2],toward:[30,-2]},
   abastos:{label:'Abastos',at:[-30,18],toward:[-39,27]},
+  sanFrancisco:{label:'San Francisco',at:[239,97],toward:[236,144]},
+  sanAndres:{label:'Iglesia de San Andrés',at:[406.5,16.7],toward:[412.6,-12.9]},
+  bellavista:{label:'Calle Bellavista',at:[410.4,-73.2],toward:[401,-52]},
   parador:{label:'Parador · Paseo del Mercadal',at:[-38,-501],toward:[-34,-517]},
   valvaneraBebricio:{label:'Valvanera · por Bebricio',at:[-687,-484],toward:[-693,-490]},
   valvaneraGallarza:{label:'Valvanera · por General Gallarza',at:[-600,-574],toward:[-604,-579]},
@@ -31,13 +30,15 @@ const views={
   rioja:{label:'Avenida de la Rioja',at:[8,279.5],toward:[17.9,282]},
   avenidaNumancia:{label:'Avenida de Numancia',at:[-1221,-140.9],toward:[-1215.2,-141.2]},
   bebricioExtension:{label:'Calle Bebricio · ampliación',at:[-1218.8,-901],toward:[-1203.9,-881.5]},
-  sanBlas:{label:'Calle San Blas',at:[343,-186.5],toward:[340,-194.6]},
-  paseoBolas:{label:'Paseo de las Bolas',at:[352.7,300.9],toward:[362.7,295]},
-  avenidaEbro:{label:'Avenida del Ebro',at:[608.6,-1222],toward:[614.2,-1233.3]},
   estacion:{label:'Avenida de la Estación',at:[211.7,-679.7],toward:[221.2,-694.8]},
-  sanAdrian:{label:'Carretera de San Adrián',at:[651.3,-1308.4],toward:[658.5,-1323.1]},
+  conservatorio:{label:'Conservatorio de Música',at:[180,-428.8],toward:[158,-393]},
+  centroSalud:{label:'Centro de Salud',at:[-971.5,-151.7],toward:[-971.5,-140.6]},
+  hospital:{label:'Hospital de Calahorra',at:[-1356.2,-1075.7],toward:[-1362.3,-1070.5]},
+  aurelioPrudencio:{label:'Monumento a Aurelio Prudencio',at:[-360.8,-992],toward:[-364,-980]},
+  planillaFutbol:{label:'La Planilla · Campo de fútbol',at:[-1118.4,-226.7],toward:[-1172,-234.6]},
+  barberito:{label:'La Planilla · Frontón Barberito I',at:[-1220.4,-289.1],toward:[-1213,-280]},
 };
-const mouths=['Calle Grande','Calle Coliceo','Calle Mayor','Calle Santiago','Calle Angel Olivan','Calle Toriles','Calle Casa Santa','Calle Río Oja','Calle Río Alhama','Calle Río Iregua','Calle Río Tirón','Calle Río Cárdenas','Calle Río Jubera','Calle Río Leza','Calle Río Linares','Calle Río Manzanares','Calle Río Najerilla','Calle Río Piqueras','Calle Río Portilla','Calle Río Urbión','Avenida de la Rioja','Avenida de Numancia','Calle San Blas','Paseo de las Bolas','Avenida del Ebro','Avenida de la Estación','Carretera de San Adrián'];
+const mouths=['Calle Grande','Calle Coliceo','Calle Mayor','Calle Santiago','Calle Angel Olivan','Calle Toriles','Calle Casa Santa','Calle Río Oja','Calle Río Alhama','Calle Río Iregua','Calle Río Tirón','Calle Río Cárdenas','Calle Río Jubera','Calle Río Leza','Calle Río Linares','Calle Río Manzanares','Calle Río Najerilla','Calle Río Piqueras','Calle Río Portilla','Calle Río Urbión','Avenida de la Rioja','Avenida de Numancia','Avenida de la Estación'];
 
 function contactShadow(scene){
   const source=document.createElement('canvas');
@@ -60,14 +61,14 @@ function contactShadow(scene){
 
 async function initialise() {
   async function load(name, message){
-    const response=await fetch('./data/'+name+'.json?v=calahorra-urbana-3');
+    const response=await fetch('./data/'+name+'.json?v=calahorra-urbana-4');
     if(!response.ok)throw new Error(message);
     return response.json();
   }
   async function loadElevation(){
     const [metaResponse,compressedResponse]=await Promise.all([
-      fetch('./data/elevation-meta.json?v=calahorra-urbana-3'),
-      fetch('./data/elevation.bin.gz?v=calahorra-urbana-3'),
+      fetch('./data/elevation-meta.json?v=calahorra-urbana-4'),
+      fetch('./data/elevation.bin.gz?v=calahorra-urbana-4'),
     ]);
     if(!metaResponse.ok||!compressedResponse.ok)throw new Error('No se pudieron cargar las cotas del IGN.');
     const meta=await metaResponse.json();
@@ -75,7 +76,7 @@ async function initialise() {
     if('DecompressionStream' in window){
       binary=await new Response(compressedResponse.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     }else{
-      const fallback=await fetch('./data/elevation.bin?v=calahorra-urbana-3');
+      const fallback=await fetch('./data/elevation.bin?v=calahorra-urbana-4');
       if(!fallback.ok)throw new Error('No se pudo descomprimir el relieve del IGN.');
       binary=await fallback.arrayBuffer();
     }
@@ -131,7 +132,7 @@ async function initialise() {
     avatar.root.position.copy(position);tilt=.25;snap=true;
   }
   const startView=new URLSearchParams(location.search).get('vista');
-  visit(startView==='soportal'?views.porticos:views[startView]||views.ayuntamiento);resize();addEventListener('resize',resize);
+  visit(views[startView]||views.ayuntamiento);resize();addEventListener('resize',resize);
 
   function pass(x,z){
     const [minX,maxX,minZ,maxZ]=mapData.bounds||[-326,78,-254,82];
@@ -209,7 +210,7 @@ async function initialise() {
         const [x,z]=coordinate(target,...p,view);
         c.strokeText(s.name,x+3,z-3);c.fillText(s.name,x+3,z-3);
       }
-      for(const [text,x,z] of [['Ayuntamiento',-320,-230],['Glorieta de Quintiliano',-307,-186],['Calle Mártires',-234,-153],['Calle Grande',-105,-44],['El Raso',0,1],['Parador',-38,-501],['Valvanera · Bebricio',-687,-484],['Valvanera · Gallarza',-600,-574],['Barrio B5',-463,-961],['Avenida Numancia',-1221,-141],['Bebricio',-1219,-901],['Avenida de la Rioja',8,280],['San Blas',343,-187],['Paseo de las Bolas',353,301],['Avenida del Ebro',609,-1222],['Estación',212,-680],['San Adrián',651,-1308]]){
+      for(const [text,x,z] of [['Ayuntamiento',-320,-230],['Glorieta de Quintiliano',-307,-186],['Calle Mártires',-234,-153],['Calle Grande',-105,-44],['Calle Mayor',110,64],['El Raso',0,1],['Iglesia de San Francisco',239,97],['San Andrés',406,17],['Bellavista',410,-73],['Parador',-38,-501],['Valvanera · Bebricio',-687,-484],['Valvanera · Gallarza',-600,-574],['Barrio B5',-463,-961],['Monumento a Prudencio',-361,-992],['Avenida Numancia',-1221,-141],['Centro de Salud',-972,-142],['Conservatorio',180,-429],['Hospital',-1356,-1076],['La Planilla · fútbol',-1118,-227],['Frontón Barberito I',-1220,-289],['Bebricio',-1219,-901],['Avenida de la Rioja',8,280],['Estación',212,-680]]){
         const [u,v]=coordinate(target,x,z,view);
         c.strokeText(text,u,v);c.fillText(text,u,v);
       }
@@ -333,13 +334,16 @@ async function initialise() {
     focus.z+=Math.cos(yaw)*lookAhead;
     focus.y+=Math.min(.9,Math.max(-.9,world.grade(focus.x,focus.z)-position.y))+tilt*.82;
     camera.lookAt(focus);
-    if(time-lastMap>180){
+    const mapRefresh=following?420:260;
+    if(time-lastMap>mapRefresh){
       lastMap=time;$('place').textContent=world.streetAt(position.x,position.z)+' · '+(following?Math.round(Math.abs(car.speed())*3.6)+' km/h':Math.round(position.y+world.metresAboveSeaLevel)+' m');
       const hint=started&&(following||car.nearby(position))?(following?'Bajar del coche':'Conducir'):'';
       if(hint!==cachedHint){carAction.hidden=!hint;carAction.textContent=(coarse?'':'E · ')+hint;cachedHint=hint;}
       paintMap($('mini'),{centre:[position.x,position.z],scale:2.55},false);
     }
-    if(!coarse&&(Math.hypot(shadowAnchor.x-position.x,shadowAnchor.y-position.z)>25||(following&&time-lastShadow>180))){
+    const shadowDistance=Math.hypot(shadowAnchor.x-position.x,shadowAnchor.y-position.z);
+    const refreshShadow=following?shadowDistance>42&&time-lastShadow>1200:shadowDistance>25;
+    if(!coarse&&refreshShadow){
       lastShadow=time;
       shadowAnchor.set(position.x,position.z);
       sun.target.position.copy(position);
