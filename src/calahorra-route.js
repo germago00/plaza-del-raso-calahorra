@@ -115,6 +115,36 @@ export function addRoute(world, data, roads, blocks, tools, glorieta, hall, insi
       if(along%26===13&&inside(...light,mercadal)&&!blocks(...light))lamp(...light,...dir);
     }
   }
+  // Era Alta, at the end of the main promenade.
+  const park=[[-68,-472],[-53,-459],[-35,-474],[-32,-492],[-45,-501],[-63,-489]];
+  const pond=[-48,-479.5];
+  ground(park,.045,material('#78875d'));
+  for(const [x,z] of [[-60,-477],[-55,-488],[-42,-490],[-39,-477]]){
+    if(!blocks(x,z))tree(x,z);
+  }
+  const basin=new T.Group();
+  basin.position.set(pond[0],grade(...pond),pond[1]);basin.rotation.y=.72;
+  world.add(basin);
+  const water=new T.Mesh(new T.CircleGeometry(1,32),new T.MeshStandardMaterial({color:'#536c5e',roughness:.28}));
+  water.rotation.x=-Math.PI/2;water.scale.set(6.7,3.8,1);water.position.y=.30;basin.add(water);
+  for(let i=0;i<32;i++){
+    const a=2*Math.PI*i/32;
+    const px=6.9*Math.cos(a),pz=4*Math.sin(a);
+    const yaw=Math.atan2(-4*Math.cos(a),-6.9*Math.sin(a));
+    const width=Math.hypot(6.9*Math.sin(a),4*Math.cos(a))*2*Math.PI/32+.08;
+    block(basin,px,.18,pz,width,.94,.33,'#aea089',yaw);
+    block(basin,px,.68,pz,width,.12,.42,'#c7b9a2',yaw);
+  }
+  for(let x=-5.4;x<=5.4;x+=.55)for(let z=-2.7;z<=2.7;z+=.55){
+    if((x/6.6)**2+(z/3.6)**2>1)continue;
+    props.push([pond[0]+x*Math.cos(.72)+z*Math.sin(.72),pond[1]-x*Math.sin(.72)+z*Math.cos(.72),.42]);
+  }
+  const stair=facade(world,[-58,-461],[-52,-456],grade(-55,-458.5));
+  for(let i=0;i<5;i++){
+    const x=stair.position.x+Math.sin(stair.rotation.y)*i*.39;
+    const z=stair.position.z+Math.cos(stair.rotation.y)*i*.39;
+    block(stair,0,grade(x,z)-stair.position.y+.02,i*.39,7.8,.22,.40,'#b3a78e');
+  }
   const animate=buildGlorieta(world,data,glorieta,hall,tools,props);
   const car=buildDriveableCar(world,grade,material,block);
 

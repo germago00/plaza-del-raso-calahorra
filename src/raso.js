@@ -239,7 +239,8 @@ async function initialise() {
     $('selection').textContent=chosen?(chosen.ref.startsWith('osm:')||chosen.ref.startsWith('osm-ext:')?'Huella OpenStreetMap · '+chosen.ref.replace(/^osm-ext:/,''):(martiresBuildings[chosen.ref]?'Mártires '+martiresBuildings[chosen.ref].number+' · ':'Referencia catastral · ')+chosen.ref+(chosen.floorSource?' · '+chosen.floors+' plantas según Catastro':'')):'Pulsa sobre una huella para ver su referencia catastral.';
     paintMap(map,mapBox,true);
   });
-  for(const view of Object.values(views).sort((a,b)=>a.label.localeCompare(b.label,'es'))){
+  const alphabetical=new Intl.Collator('es',{sensitivity:'base',numeric:true});
+  for(const view of Object.values(views).sort((a,b)=>alphabetical.compare(a.label,b.label))){
     const button=document.createElement('button');button.textContent=view.label;
     button.onclick=()=>{$('mapDialog').close();visit(view);};$('visits').append(button);
   }

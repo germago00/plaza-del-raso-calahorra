@@ -99,7 +99,8 @@ function sanAndres(world,grade,tools){
   const a=[383.51,6.78], b=[419.33,9.33];
   const front=tools.facade(world,a,b,grade(401.42,8.05));
   const brick=tools.stone('#a57356','#916b55',8,16,2.5), trim='#bfa181', dark='#3d3b35';
-  put(front,0,5.45,.12,35.8,10.9,.31,brick,tools);
+  put(front,0,5.45,-.44,35.8,10.9,1.31,brick,tools);
+  front.translateZ(.79);
   put(front,0,1.02,.29,35.8,2.03,.22,'#aa9377',tools);
   put(front,0,10.74,.34,36.1,.26,.49,trim,tools);
   for(const x of [-14.7,-11.4,-7.2,-3.9]){
@@ -253,6 +254,8 @@ function cathedral(world,data,grade,tools){
   // Align the west portal across the nave, using the surveyed stepped end wall.
   const edge={a:[282.16,278.37],b:[295.66,295.26],mx:288.91,mz:286.815,length:21.62};
   const front=tools.facade(world,edge.a,edge.b,grade(edge.mx,edge.mz));
+  // Bring the portal in front of the stepped masonry at the west end.
+  front.translateZ(1.70);
   const w=Math.min(edge.length,32),stone=tools.stone('#b3a081','#756850',5,9,2.2),trim='#d0b894',dark='#50463a';
   put(front,0,9,.04,w,18,.5,stone,tools);
   for(const y of [.35,5.9,11.4,17.8])put(front,0,y,.38,w+.3,.2,.3,trim,tools);
@@ -291,7 +294,7 @@ function cathedral(world,data,grade,tools){
     const m=new T.Mesh(geo,roofMat);m.material.side=T.DoubleSide;front.add(m);
   }
   // Older square tower to the right of the main portal: masonry stages, clock, bells and spire.
-  const towerX=w/2+3.4;
+  const towerX=w/2+2.6;
   put(front,towerX,16.3,-1.05,7.25,32.6,7.5,stone,tools);
   for(const y of [2.4,8.2,14.1,20.2,25.9,30.5])put(front,towerX,y,2.75,7.5,.23,.3,trim,tools);
   for(const y of [23.2,28.2])for(const sx of [-1,1]){
@@ -337,8 +340,18 @@ function palace(world,grade,tools){
   shield.quadraticCurveTo(.30,-.46,0,-.62);shield.quadraticCurveTo(-.30,-.46,-.43,-.16);shield.closePath();
   const relief=new T.Mesh(new T.ExtrudeGeometry(shield,{depth:.13,bevelEnabled:false}),tools.material('#c9ad8b'));
   relief.position.set(0,6.88,.34);front.add(relief);
-  const wing=tools.facade(world,[241,239.74],[208.12,231.29],grade(224.56,235.52));
-  for(let i=0;i<6;i++)for(const y of [2.4,6.0,9.5])window(wing,(i-2.5)*4.7,y,.18,1.34,1.65,tools,trim,glass);
+  for(const [a,b,count] of [
+    [[241,239.74],[208.12,231.29],6],
+    [[194.33,254.6],[255.52,271.23],11],
+  ]){
+    const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,length=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const wing=tools.facade(world,a,b,grade(x,z));
+    for(const y of [3.45,7.15,10.7])put(wing,0,y,.19,length,.17,.48,trim,tools);
+    for(let i=0;i<count;i++){
+      const offset=length*((i+.5)/count-.5);
+      for(const y of [2.4,5.15,8.85,12.15])window(wing,offset,y,.22,1.34,1.65,tools,trim,glass);
+    }
+  }
 }
 
 function parador(world,grade,tools){
@@ -351,6 +364,12 @@ function parador(world,grade,tools){
   for(const {a,b,bays} of fronts){
     const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,length=Math.hypot(b[0]-a[0],b[1]-a[1]);
     const front=tools.facade(world,b,a,grade(x,z));
+    const masonry=tools.stone('#a56849','#875943',8,16,2.4);
+    put(front,0,5.8,-.25,length,14.4,.85,masonry,tools);
+    const roof=new T.Shape();
+    roof.moveTo(-length/2,13);roof.lineTo(length/2,13);roof.lineTo(0,14.7);roof.closePath();
+    const gable=new T.Mesh(new T.ExtrudeGeometry(roof,{depth:.65,bevelEnabled:false}),masonry);
+    gable.position.z=-.49;front.add(gable);
     const step=length/bays;
     for(const y of [3.6,6.6,9.7,12.75])put(front,0,y,.16,length,.16,.36,trim,tools);
     for(let i=0;i<bays;i++){

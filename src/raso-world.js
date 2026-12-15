@@ -182,8 +182,8 @@ function market(group,brick,grade) {
 }
 function sanAndresArch(world,grade,collisions,brick) {
   // Historic gateway on Calle Planillos, kept clear for passage.
-  const x=373.84,z=6.55,y=grade(x,z),g=new T.Group();
-  g.position.set(x,y,z);g.rotation.y=Math.atan2(3.39,26.3);world.add(g);
+  const x=376.66,z=8.805,y=grade(x,z),g=new T.Group();
+  g.position.set(x,y,z);g.rotation.y=Math.atan2(5.64,4.51);world.add(g);
   const stoneColor=material('#92785f'),trim=material('#b59b78');
   for(const side of [-1,1]){
     block(g,side*1.98,1.85,0,.52,3.7,1.04,stoneColor);
@@ -417,16 +417,18 @@ export function makeWorld(scene,data,elevation) {
     for(const rings of b.polygons){
       const ring=rings[0];
       const levels=ring.map(([x,z])=>grade(x,z)).sort((a,b)=>a-b);
-      const base=levels[Math.floor(levels.length/2)];
+      const base=b.ref==='osm-ext:842244217'?levels.at(-1):levels[Math.floor(levels.length/2)];
       const foundation=levels[0]-.45;
       const b5Walls=['#e1d8c6','#d7c8b3','#c8c8bd','#d8c4ad'];
-      const landmarkWall=b.ref==='5937909WM8853N'?'#a16a4d':b.ref==='osm-ext:1565322861'?'#a57356':b.ref==='osm-ext:500323602'||b.ref==='osm-ext:1565322860'?'#9b7056':b.ref==='osm-ext:1342464432'?'#aa9474':
+      const landmarkWall=b.ref==='5937909WM8853N'?brick:b.ref==='osm-ext:1565322861'?'#a57356':b.ref==='osm-ext:500323602'||b.ref==='osm-ext:1565322860'?'#9b7056':b.ref==='osm-ext:1342464432'?'#aa9474':
         b.ref==='osm-ext:1342493843'?'#d8d5cc':b.ref.startsWith('osm-ext:156532129')?'#c5b99f':null;
       const wall=landmarkWall?material(landmarkWall):surveyed?.wall?material(surveyed.wall):streetEntry?.style==='brick'?brick:streetEntry?material(streetEntry.wall):najerillaBuildings.has(b.ref)?material(b5Walls[index%b5Walls.length]):landmark==='parador'?brick:landmark==='church'?ashlar:
         landmark==='market'||index%6===0||floors>=6?brick:stucco[index%paint.length];
       const centre=ring.slice(0,-1).reduce((p,v)=>[p[0]+v[0]/(ring.length-1),p[1]+v[1]/(ring.length-1)],[0,0]);
       const planilloFront=centre[0]>=180&&centre[0]<=435&&centre[1]>=-40&&centre[1]<=135&&planilloRoads.some(s=>near(s,centre[0],centre[1],4.2));
-      const coarse=b.ref.startsWith('osm-ext:')&&!(centre[0]>=fineBounds[0]&&centre[0]<=fineBounds[1]&&centre[1]>=fineBounds[2]&&centre[1]<=fineBounds[3])&&!planilloFront;
+      const heritageFront=[[235,135,105],[399,4,89],[295,273,104]].some(
+        ([x,z,radius])=>Math.hypot(centre[0]-x,centre[1]-z)<radius);
+      const coarse=!heritageFront&&b.ref.startsWith('osm-ext:')&&!(centre[0]>=fineBounds[0]&&centre[0]<=fineBounds[1]&&centre[1]>=fineBounds[2]&&centre[1]<=fineBounds[3])&&!planilloFront;
       if(coarse){
         const key=Math.floor(centre[0]/chunkSize)+','+Math.floor(centre[1]/chunkSize);
         if(!coarseChunks.has(key))coarseChunks.set(key,[]);
