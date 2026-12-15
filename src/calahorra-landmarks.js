@@ -60,56 +60,76 @@ function stoneChurch(world,grade,tools,{x,z,angle=0,width=28,wallHeight=11,tower
 }
 
 function sanFrancisco(world,grade,tools){
-  // Rasillo-facing façade, anchored to the existing OSM/Catastro church footprint.
-  const g=new T.Group();g.position.set(235,grade(235,125.9),125.9);g.rotation.y=Math.PI;world.add(g);
-  const w=30,h=12,wall='#966c50',brick='#874d3c',trim='#c7a982',glass='#403a35';
-  put(g,0,h/2,0,w,h,.6,wall,tools);
-  for(const y of [.45,3.7,8.5,11.65])put(g,0,y,.34,w+.3,.2,.26,trim,tools);
-  // Five-bay Baroque façade with a dominant central portal and upper windows.
-  for(let i=0;i<7;i++){
-    const px=-13.2+i*4.4;
-    put(g,px,6,.34,.2,11.1,.22,brick,tools);
+  const a=[247.33,142.91], b=[222.55,125.13];
+  const front=tools.facade(world,a,b,grade(235,132));
+  const brick=tools.stone('#a56c4e','#8b5943',8,16,2.4), trim='#be906b', dark='#453831';
+  put(front,0,6,.25,24,12,.54,brick,tools);
+  put(front,0,12.2,.23,13.4,6.6,.48,brick,tools);
+  for(const x of [-10.7,-6.45,-2.8,2.8,6.45,10.7]){
+    const h=Math.abs(x)>8?10.7:14.5;
+    put(front,x,h/2,.56,.52,h,.36,brick,tools);
+    put(front,x,h-.18,.66,.82,.32,.49,trim,tools);
   }
-  tools.arch(g,0,.1,.4,5.2,7.3,trim);tools.arch(g,0,.15,.51,4.1,6.35,glass);
-  put(g,0,1.7,.61,2.9,3.15,.06,'#332f2c',tools);
-  for(const sx of [-1,1]){
-    window(g,sx*8.2,5.6,.38,1.55,2.35,tools,trim,glass);
-    window(g,sx*8.2,9.15,.38,1.35,1.85,tools,trim,glass);
-    put(g,sx*8.2,4.25,.6,2.25,.14,.58,brick,tools);
+  for(const [y,w] of [[.42,24],[6.1,24],[11.65,24],[15.4,14]])put(front,0,y,.49,w,.24,.63,trim,tools);
+  tools.arch(front,0,.13,.61,4.4,5.25,trim);
+  tools.arch(front,0,.20,.73,3.55,4.7,dark);
+  put(front,0,1.66,.84,3.21,3.05,.08,'#614333',tools);
+  for(let i=-5;i<=5;i++)put(front,i*.27,1.66,.89,.036,2.95,.04,dark,tools);
+  tools.arch(front,0,6.59,.66,1.74,2.12,'#745343');
+  put(front,0,7.36,.79,.48,1.20,.32,'#d0b095',tools);
+  window(front,0,11.1,.59,1.47,2.38,tools,trim,dark);
+  for(const x of [-4.3,4.3])put(front,x,12.6,.58,.76,.98,.20,trim,tools);
+  for(const sign of [-1,1]){
+    const cornice=put(front,sign*4.65,15.95,.56,4.2,.34,.65,trim,tools);
+    cornice.rotation.z=-sign*.31;
   }
-  const ped=new T.Shape();ped.moveTo(-8.3,11.7);ped.lineTo(8.3,11.7);ped.lineTo(0,16.3);ped.closePath();
-  const pedMesh=new T.Mesh(new T.ExtrudeGeometry(ped,{depth:.42,bevelEnabled:false}),tools.material('#a67a59'));pedMesh.position.z=.2;g.add(pedMesh);
-  // Tall bell tower on the viewer's right, capped with a small pyramidal roof.
-  put(g,11.1,17.1,-.05,5.3,10.8,5.4,wall,tools);
-  for(const y of [12,15.2,21.8,22.5])put(g,11.1,y,2.7,5.55,.22,.24,trim,tools);
-  tools.arch(g,10.2,18.1,2.79,1.15,3.15,trim);tools.arch(g,10.2,18.18,2.89,.77,2.62,glass);
-  tools.arch(g,12,18.1,2.79,1.15,3.15,trim);tools.arch(g,12,18.18,2.89,.77,2.62,glass);
-  const roof=new T.Mesh(new T.ConeGeometry(3.9,3.2,4),tools.material('#76503d'));roof.position.set(11.1,24.1,0);roof.rotation.y=Math.PI/4;g.add(roof);
-  put(g,0,16,-.02,31,.18,13.8,'#76503d',tools).rotation.x=.01;
+  // Build the espadaña around real gaps so the bells show against the sky.
+  for(const x of [-2.26,0,2.26])put(front,x,16.9,.13,.55,2.9,.73,brick,tools);
+  for(const x of [-1.13,1.13]){
+    put(front,x,18.55,.13,2.24,.50,.82,brick,tools);
+    const bell=new T.Mesh(new T.CylinderGeometry(.27,.53,.74,12),tools.material('#625444'));
+    bell.position.set(x,17.1,.13);front.add(bell);
+  }
+  put(front,0,19.1,.13,3.4,.51,.91,trim,tools);
+  put(front,0,20.05,.13,.105,1.55,.12,dark,tools);
+  put(front,0,20.28,.13,.78,.105,.12,dark,tools);
 }
 
 function sanAndres(world,grade,tools){
-  // San Andrés is a long red-brick and ashlar church beside Planillo de San Andrés.
-  // The added elevation follows the mapped north edge and leaves the square clear.
-  const g=new T.Group();g.position.set(410,grade(410,10.3),10.3);world.add(g);
-  const wall='#9b6a51',trim='#c3a47e',stone='#b69a79',dark='#383331';
-  put(g,0,6.2,0,27,12.4,.52,wall,tools);
-  for(const y of [.35,3.55,8.8,12.15])put(g,0,y,.3,27.3,.18,.28,stone,tools);
-  for(let i=0;i<8;i++)put(g,-12.1+i*3.45,6.25,.34,.14,11.7,.14,trim,tools);
-  // Pointed Gothic portal and relief tympanum.
-  tools.arch(g,-3.3,.12,.43,4.55,6.4,stone);
-  const point=new T.Shape();point.moveTo(-1.72,0);point.lineTo(1.72,0);point.lineTo(1.72,4.45);point.quadraticCurveTo(0,6.2,0,6.2);point.quadraticCurveTo(0,6.2,-1.72,4.45);point.closePath();
-  const inset=new T.Mesh(new T.ShapeGeometry(point),tools.material(dark));inset.position.set(-3.3,.16,.51);g.add(inset);
-  put(g,-3.3,1.42,.59,2.15,2.85,.07,'#4c3b32',tools);
-  // Oculus and narrow side windows.
-  const oculus=new T.Mesh(new T.CircleGeometry(.78,24),new T.MeshStandardMaterial({color:'#43585d',roughness:.55}));oculus.position.set(3.9,9.2,.39);g.add(oculus);
-  for(let i=0;i<4;i++)window(g,-10.1+i*5.2,6.1,.36,.82,2.45,tools,trim,'#40535a');
-  // Square tower at the right of the portal with a distinct open belfry and lantern.
-  put(g,9.2,16.2,-.12,5.6,8.2,5.9,stone,tools);
-  for(const y of [12.4,15.3,20.15])put(g,9.2,y,2.83,5.8,.22,.22,trim,tools);
-  tools.arch(g,9.2,16.0,2.95,1.45,3.55,trim);tools.arch(g,9.2,16.12,3.05,1.0,3.0,dark);
-  const lantern=new T.Mesh(new T.CylinderGeometry(2.5,3.05,2.8,8),tools.material('#8c5944'));lantern.position.set(9.2,21.8,-.12);g.add(lantern);
-  const cap=new T.Mesh(new T.ConeGeometry(3.3,2.6,8),tools.material('#85543f'));cap.position.set(9.2,24.5,-.12);g.add(cap);
+  const a=[383.51,6.78], b=[419.33,9.33];
+  const front=tools.facade(world,a,b,grade(401.42,8.05));
+  const brick=tools.stone('#a57356','#916b55',8,16,2.5), trim='#bfa181', dark='#3d3b35';
+  put(front,0,5.45,.12,35.8,10.9,.31,brick,tools);
+  put(front,0,1.02,.29,35.8,2.03,.22,'#aa9377',tools);
+  put(front,0,10.74,.34,36.1,.26,.49,trim,tools);
+  for(const x of [-14.7,-11.4,-7.2,-3.9]){
+    window(front,x,7.92,.36,1.36,1.67,tools,trim,dark);
+    window(front,x,3.69,.36,1.39,1.93,tools,trim,dark);
+    window(front,x,1.04,.36,.83,.62,tools,trim,dark);
+  }
+  for(const [x,y,r] of [[3.5,6.55,.77],[14.5,7.3,1.02]]){
+    const ring=new T.Mesh(new T.RingGeometry(r*.70,r,24),tools.material(trim));
+    ring.position.set(x,y,.37);front.add(ring);
+    const disc=new T.Mesh(new T.CircleGeometry(r*.72,24),tools.material(dark));
+    disc.position.set(x,y,.36);front.add(disc);
+  }
+  window(front,3.55,3.72,.35,1.2,2.1,tools,trim,dark);
+  window(front,14.4,3.92,.35,1.17,1.96,tools,trim,dark);
+  const x=-13.6;
+  put(front,x,15.4,-5.7,5.7,13.5,5.5,brick,tools);
+  for(const y of [12.4,17.1,21.95])put(front,x,y,-5.7,6.15,.32,5.94,trim,tools);
+  tools.arch(front,x,17.52,-2.87,1.72,3.37,trim);
+  tools.arch(front,x,17.61,-2.75,1.32,2.99,dark);
+  const lantern=new T.Mesh(new T.CylinderGeometry(2.07,2.21,2.7,8),brick);
+  lantern.position.set(x,23.48,-5.7);front.add(lantern);
+  const cap=new T.Mesh(new T.CylinderGeometry(1.86,2.42,.53,8),tools.material(trim));
+  cap.position.set(x,25,-5.7);front.add(cap);
+  for(const [dx,dz,rotation] of [[0,2.18,0],[2.18,0,Math.PI/2],[-2.18,0,-Math.PI/2]]){
+    const opening=new T.Group();
+    opening.position.set(x+dx,22.48,-5.7+dz);
+    opening.rotation.y=rotation;front.add(opening);
+    tools.arch(opening,0,0,0,.72,1.81,dark);
+  }
 }
 
 function healthCenter(world,grade,tools){
@@ -230,18 +250,9 @@ function addFieldLine(world,ring,grade,tools){
 
 function cathedral(world,data,grade,tools){
   const building=data.buildings.find(b=>b.ref==='osm-ext:1342464432');if(!building)return;
-  const ring=building.polygons[0][0];
-  const points=ring.slice(0,-1),center=points.reduce((s,p)=>[s[0]+p[0]/points.length,s[1]+p[1]/points.length],[0,0]);
-  // Pick the long western façade edge and orient the ornamental front outward from the nave.
-  let candidates=[];
-  for(let i=0;i<points.length;i++){
-    const a=points[i],b=points[(i+1)%points.length],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    if(length>17)candidates.push({a,b,length,mx:(a[0]+b[0])/2,mz:(a[1]+b[1])/2});
-  }
-  const edge=candidates.sort((a,b)=>a.mx-b.mx)[0];if(!edge)return;
-  let front=tools.facade(world,edge.a,edge.b,grade(edge.mx,edge.mz));
-  let nx=Math.sin(front.rotation.y),nz=Math.cos(front.rotation.y);
-  if((center[0]-edge.mx)*nx+(center[1]-edge.mz)*nz>0){front=tools.facade(world,edge.b,edge.a,grade(edge.mx,edge.mz));nx=Math.sin(front.rotation.y);nz=Math.cos(front.rotation.y);}
+  // Align the west portal across the nave, using the surveyed stepped end wall.
+  const edge={a:[282.16,278.37],b:[295.66,295.26],mx:288.91,mz:286.815,length:21.62};
+  const front=tools.facade(world,edge.a,edge.b,grade(edge.mx,edge.mz));
   const w=Math.min(edge.length,32),stone=tools.stone('#b3a081','#756850',5,9,2.2),trim='#d0b894',dark='#50463a';
   put(front,0,9,.04,w,18,.5,stone,tools);
   for(const y of [.35,5.9,11.4,17.8])put(front,0,y,.38,w+.3,.2,.3,trim,tools);
@@ -271,16 +282,16 @@ function cathedral(world,data,grade,tools){
   const ped=new T.Mesh(new T.ExtrudeGeometry(pediment,{depth:.42,bevelEnabled:false}),tools.material('#a58f70'));ped.position.z=.2;front.add(ped);
   put(front,0,19.1,.7,.08,2.1,.06,trim,tools);
   put(front,0,19.1,.7,1.65,.08,.06,trim,tools);
-  // Gabled tiled roof over the long nave; the historic footprint remains the reference.
+  // The upper nave roof follows the long axis inside the footprint.
   const roofMat=tools.material('#765b45');
   for(const side of [-1,1]){
-    const geo=new T.BufferGeometry();const eave=14.1,ridge=22.8,x=side*15;
-    const verts=[x,eave,-3, 0,ridge,-3, 0,ridge,-75, x,eave,-75, x,eave,-3, 0,ridge,-75, 0,ridge,-3, x,eave,-75];
+    const geo=new T.BufferGeometry();const eave=18.6,ridge=23,x=side*8.5;
+    const verts=[x,eave,-3, 0,ridge,-3, 0,ridge,-62, x,eave,-3, 0,ridge,-62, x,eave,-62];
     geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.computeVertexNormals();
     const m=new T.Mesh(geo,roofMat);m.material.side=T.DoubleSide;front.add(m);
   }
   // Older square tower to the right of the main portal: masonry stages, clock, bells and spire.
-  const towerX=w/2-4.1;
+  const towerX=w/2+3.4;
   put(front,towerX,16.3,-1.05,7.25,32.6,7.5,stone,tools);
   for(const y of [2.4,8.2,14.1,20.2,25.9,30.5])put(front,towerX,y,2.75,7.5,.23,.3,trim,tools);
   for(const y of [23.2,28.2])for(const sx of [-1,1]){
@@ -293,14 +304,71 @@ function cathedral(world,data,grade,tools){
   const spire=new T.Mesh(new T.ConeGeometry(5.1,10.5,8),tools.material('#795843'));spire.position.set(towerX,38.2,-1.05);front.add(spire);
   for(let i=0;i<4;i++){const fin=new T.Mesh(new T.ConeGeometry(.38,2.1,5),tools.material('#b49a73'));fin.position.set(towerX+Math.cos(i*Math.PI/2)*4.2,33.9,-1.05+Math.sin(i*Math.PI/2)*4.2);front.add(fin);}
   // Door of San Jerónimo on the north side, represented at its mapped wall position.
-  const side=new T.Group();side.position.set(335,grade(335,230.5),230.5);side.rotation.y=Math.PI;world.add(side);
+  const side=tools.facade(world,[330.41,230.7],[323.16,234.58],grade(326.78,232.64));
   tools.arch(side,0,.12,.12,5.4,7.3,'#c5aa83');tools.arch(side,0,.2,.22,4.15,6.25,'#483d32');
   put(side,0,1.78,.31,2.8,3.48,.06,'#594837',tools);
   for(const sx of [-1,1])for(const y of [4.1,6.2])put(side,sx*2.35,y,.21,.32,1.35,.2,'#d1b994',tools);
   put(side,0,7.55,.18,4.5,.24,.25,'#cbb18c',tools);
 }
 
+function palace(world,grade,tools){
+  const front=tools.facade(world,[255.52,271.23],[262.3,243.26],grade(259.1,257.24));
+  const trim='#c7a984', iron='#403c35', glass='#4d534b';
+  const baseAt=x=>grade(front.position.x+Math.cos(front.rotation.y)*x+Math.sin(front.rotation.y)*.5,
+    front.position.z-Math.sin(front.rotation.y)*x+Math.cos(front.rotation.y)*.5)-front.position.y;
+  for(const x of [-14,14])put(front,x,7,.16,.60,14.2,.46,trim,tools);
+  for(const y of [3.45,7.15,10.7,14.03])put(front,0,y,.19,28.6,.24,.52,trim,tools);
+  put(front,0,baseAt(0)+1.9,.27,3.8,3.8,.29,trim,tools);
+  put(front,0,baseAt(0)+1.76,.46,2.77,3.48,.10,'#624435',tools);
+  for(const x of [-10.8,-5.4,0,5.4,10.8]){
+    if(x)window(front,x,baseAt(x)+1.82,.15,1.31,1.53,tools,trim,glass);
+    window(front,x,12.35,.15,1.30,1.53,tools,trim,glass);
+    for(const y of [5.24,8.85]){
+      window(front,x,y,.15,1.39,2.25,tools,trim,glass);
+      put(front,x,y-1.09,.60,2.05,.20,.91,trim,tools);
+      for(const side of [-1,1])put(front,x+side*.66,y-1.32,.56,.27,.39,.62,trim,tools);
+      for(const railY of [y-.90,y-.17])put(front,x,railY,1.03,1.98,.045,.045,iron,tools);
+      for(let j=-4;j<=4;j++)put(front,x+j*.22,y-.52,1.03,.026,.72,.036,iron,tools);
+      for(const side of [-1,1])put(front,x+side*.98,y-.17,.65,.045,.045,.80,iron,tools);
+    }
+  }
+  const shield=new T.Shape();
+  shield.moveTo(-.53,.52);shield.lineTo(.53,.52);shield.lineTo(.43,-.16);
+  shield.quadraticCurveTo(.30,-.46,0,-.62);shield.quadraticCurveTo(-.30,-.46,-.43,-.16);shield.closePath();
+  const relief=new T.Mesh(new T.ExtrudeGeometry(shield,{depth:.13,bevelEnabled:false}),tools.material('#c9ad8b'));
+  relief.position.set(0,6.88,.34);front.add(relief);
+  const wing=tools.facade(world,[241,239.74],[208.12,231.29],grade(224.56,235.52));
+  for(let i=0;i<6;i++)for(const y of [2.4,6.0,9.5])window(wing,(i-2.5)*4.7,y,.18,1.34,1.65,tools,trim,glass);
+}
+
+function parador(world,grade,tools){
+  const trim='#b28262',glass='#465550', dark='#614737';
+  const fronts=[
+    {a:[-29.99,-469.53],b:[0.03,-501.65],bays:8},
+    {a:[-11.35,-511.76],b:[-.16,-524.34],bays:3},
+    {a:[-32.51,-452.41],b:[-25.03,-460.72],bays:2},
+  ];
+  for(const {a,b,bays} of fronts){
+    const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const front=tools.facade(world,b,a,grade(x,z));
+    const step=length/bays;
+    for(const y of [3.6,6.6,9.7,12.75])put(front,0,y,.16,length,.16,.36,trim,tools);
+    for(let i=0;i<bays;i++){
+      const offset=(i+.5)*step-length/2;
+      for(const y of [5.08,8.12,11.12])window(front,offset,y,.18,1.32,1.84,tools,trim,glass);
+      tools.arch(front,offset,.28,.21,Math.min(3.28,step*.76),3.12,trim);
+      tools.arch(front,offset,.34,.33,Math.min(2.84,step*.66),2.77,glass);
+      put(front,offset,1.34,.46,.045,2.03,.06,dark,tools);
+    }
+    if(bays===8){
+      const sign=plaque('PARADOR DE CALAHORRA',tools,{width:9.6,height:.79,color:'#e6dac0',ink:'#493a2a'});
+      sign.position.set(0,3.38,.49);front.add(sign);
+    }
+  }
+}
+
 export const landmarkBuildingRefs=new Set([
+  '5937909WM8853N','osm-ext:842244217','osm-ext:1565322861',
   'osm-ext:500323602','osm-ext:1342493843','osm-ext:1565321291','osm-ext:1565321292','osm-ext:1565321293','osm-ext:1565322860','osm-ext:1342464432',
 ]);
 
@@ -310,6 +378,8 @@ export function addRecognizableLandmarks(world,data,grade,tools){
   healthCenter(world,grade,tools);
   hospital(world,grade,tools);
   cathedral(world,data,grade,tools);
+  if(data.buildings.some(b=>b.ref==='5937909WM8853N'))palace(world,grade,tools);
+  parador(world,grade,tools);
   const field=data.areas.find(area=>area.id==='osm-ext:461843312');
   if(field)addFieldLine(world,field.ring,grade,tools);
 }

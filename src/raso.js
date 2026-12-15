@@ -20,9 +20,11 @@ const views={
   plaza:{label:'Plaza',at:[-17,5],toward:[29,-2]},
   santiago:{label:'Santiago',at:[8,2],toward:[30,-2]},
   abastos:{label:'Abastos',at:[-30,18],toward:[-39,27]},
-  sanFrancisco:{label:'San Francisco',at:[239,97],toward:[236,144]},
+  sanFrancisco:{label:'San Francisco',at:[235,119],toward:[235,133]},
   sanAndres:{label:'Iglesia de San Andrés',at:[406.5,16.7],toward:[412.6,-12.9]},
-  catedral:{label:'Catedral de Santa María',at:[263.5,279],toward:[292,261]},
+  catedral:{label:'Catedral de Santa María',at:[265.5,303],toward:[289,286.8]},
+  palacioEpiscopal:{label:'Palacio Episcopal',at:[272,274],toward:[258,256]},
+  mercadal:{label:'Paseo del Mercadal',at:[-163,-350],toward:[-88,-431]},
   bellavista:{label:'Calle Bellavista',at:[410.4,-73.2],toward:[401,-52]},
   parador:{label:'Parador · Paseo del Mercadal',at:[-38,-501],toward:[-34,-517]},
   valvaneraBebricio:{label:'Valvanera · por Bebricio',at:[-687,-484],toward:[-693,-490]},
@@ -62,14 +64,14 @@ function contactShadow(scene){
 
 async function initialise() {
   async function load(name, message){
-    const response=await fetch('./data/'+name+'.json?v=calahorra-urbana-4');
+    const response=await fetch('./data/'+name+'.json?v=calahorra-patrimonio-1');
     if(!response.ok)throw new Error(message);
     return response.json();
   }
   async function loadElevation(){
     const [metaResponse,compressedResponse]=await Promise.all([
-      fetch('./data/elevation-meta.json?v=calahorra-urbana-4'),
-      fetch('./data/elevation.bin.gz?v=calahorra-urbana-4'),
+      fetch('./data/elevation-meta.json?v=calahorra-patrimonio-1'),
+      fetch('./data/elevation.bin.gz?v=calahorra-patrimonio-1'),
     ]);
     if(!metaResponse.ok||!compressedResponse.ok)throw new Error('No se pudieron cargar las cotas del IGN.');
     const meta=await metaResponse.json();
@@ -77,7 +79,7 @@ async function initialise() {
     if('DecompressionStream' in window){
       binary=await new Response(compressedResponse.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     }else{
-      const fallback=await fetch('./data/elevation.bin?v=calahorra-urbana-4');
+      const fallback=await fetch('./data/elevation.bin?v=calahorra-patrimonio-1');
       if(!fallback.ok)throw new Error('No se pudo descomprimir el relieve del IGN.');
       binary=await fallback.arrayBuffer();
     }

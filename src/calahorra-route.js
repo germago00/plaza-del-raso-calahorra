@@ -3,7 +3,7 @@ import {teatroCrossing} from './calahorra-martires.js';
 import {buildDriveableCar,buildGlorieta} from './calahorra-glorieta.js';
 import {curbHeight,streetSection,surfacedIds} from './calahorra-streets.js';
 
-export function addRoute(world, data, roads, blocks, tools, glorieta, hall) {
+export function addRoute(world, data, roads, blocks, tools, glorieta, hall, inside) {
   const {block, stone, material, facade, arch, shape, terrain, grade} = tools;
   const {mercadal, ids} = data.route;
   const dark = stone('#827e75','#67645d',8,9,2.1);
@@ -92,12 +92,28 @@ export function addRoute(world, data, roads, blocks, tools, glorieta, hall) {
 
   const {island}=glorieta;
   ground(mercadal,.025,pavers);
-  for(let i=0;i<14;i++){
-    const z=-238-i*4;
-    const x=-269+i*3.8;
-    if(z<-281)break;
-    tree(x,z);
-    if(i%3===0)bench([x+2.2,z-1],[.68,-.73]);
+  const start=[-270,-235], end=[-62,-458];
+  const length=Math.hypot(end[0]-start[0],end[1]-start[1]);
+  const dir=[(end[0]-start[0])/length,(end[1]-start[1])/length];
+  function at(along,offset){
+    return [start[0]+dir[0]*along-dir[1]*offset,start[1]+dir[1]*along+dir[0]*offset];
+  }
+  const border=material('#c0b49a');
+  for(const side of [-1,1]){
+    for(let along=9;along<length-9;along+=3){
+      const strip=[at(along,side*3.35),at(along+3.01,side*3.35),
+        at(along+3.01,side*3.53),at(along,side*3.53)];
+      if(strip.every(([x,z])=>inside(x,z,mercadal)))ground(strip,.041,border);
+    }
+    for(let along=13;along<length-10;along+=13){
+      const p=at(along,side*6.1);
+      if(!inside(...p,mercadal)||blocks(...p))continue;
+      tree(...p);
+      const seat=at(along+3.2,side*5.7);
+      if(inside(...seat,mercadal)&&!blocks(...seat))bench(seat,side===1?dir:dir.map(v=>-v));
+      const light=at(along+5.9,side*6.2);
+      if(along%26===13&&inside(...light,mercadal)&&!blocks(...light))lamp(...light,...dir);
+    }
   }
   const animate=buildGlorieta(world,data,glorieta,hall,tools,props);
   const car=buildDriveableCar(world,grade,material,block);

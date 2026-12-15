@@ -187,7 +187,7 @@ function sanAndresArch(world,grade,collisions,brick) {
   const stoneColor=material('#92785f'),trim=material('#b59b78');
   for(const side of [-1,1]){
     block(g,side*1.98,1.85,0,.52,3.7,1.04,stoneColor);
-    block(g,side*1.98,1.85,.56,.64,3.86,.13,trim);
+    for(const face of [-1,1])block(g,side*1.98,1.85,face*.56,.64,3.86,.13,trim);
     collisions.push([x+side*1.98*Math.cos(g.rotation.y),z-side*1.98*Math.sin(g.rotation.y),.5]);
   }
   // Individual masonry voussoirs form an open semicircle, rather than a filled arch.
@@ -198,7 +198,8 @@ function sanAndresArch(world,grade,collisions,brick) {
     voussoir.rotation.z=Math.PI/2+a;
   }
   block(g,0,4.2,0,5.25,.78,1.04,brick);
-  block(g,0,4.61,.12,5.48,.16,1.24,trim);
+  block(g,0,4.61,.02,5.48,.16,1.24,trim);
+  for(const face of [-1,1])block(g,0,3.97,face*.55,4.75,.12,.17,trim);
   // Shallow devotional niche and a small sculpted figure above the passage.
   block(g,0,5.12,.56,1.08,.94,.13,stoneColor);
   arch(g,0,4.91,.65,.82,.83,'#d7c6a9');
@@ -317,7 +318,9 @@ export function makeWorld(scene,data,elevation) {
   const blocks=(x,z)=>buildingAt(x,z)||hall.blocks(x,z)||propAt(furnitureCollisions,x,z)||(route&&(inside(x,z,route.island)||
     propAt(route.props,x,z)))||false;
   const pedestrianAreas=(data.areas||[]).filter(area=>area.kind==='pedestrian'&&area.ring?.length>=4);
-  const walkable=(x,z)=>hall.walkable(x,z)||glorieta.walkable(x,z)||inside(x,z,plaza)||inside(x,z,data.route.mercadal)||pedestrianAreas.some(area=>inside(x,z,area.ring))||roads.some(s=>near(s,x,z,surfacedIds.has(s.id)?5.6:s.id.startsWith('osm-ext:')?Math.max(1.7,s.width*.55):2.4))||(x<-27&&x>-43&&z>7&&z<32);
+  const rasillo=[[222.55,125.13],[247.33,142.91],[253.3,134.58],[227.9,113.78],[220.2,110.3],[212.3,119.7]];
+  const atrium=[[238,303],[252,320],[286.5,304],[295.66,295.26],[278.29,267.81],[261,266]];
+  const walkable=(x,z)=>inside(x,z,rasillo)||inside(x,z,atrium)||hall.walkable(x,z)||glorieta.walkable(x,z)||inside(x,z,plaza)||inside(x,z,data.route.mercadal)||pedestrianAreas.some(area=>inside(x,z,area.ring))||roads.some(s=>near(s,x,z,surfacedIds.has(s.id)?5.6:s.id.startsWith('osm-ext:')?Math.max(1.7,s.width*.55):2.4))||(x<-27&&x>-43&&z>7&&z<32);
   terrain.base(world,'#8e8272',data.bounds);
   const drivable=stone('#696966','#676762',1,1,1.3);
   const pedestrianPaving=stone('#aaa79d','#938f86',5,7,2.4);
@@ -406,7 +409,7 @@ export function makeWorld(scene,data,elevation) {
     const surveyed=historicFronts[b.ref];
     const streetEntry=martiresBuildings[b.ref];
     const floors=b.floors||3+(index%4===0?1:index%7===0?-1:0);
-    const landmarkHeight=b.ref==='osm-ext:500323602'?12.4:b.ref==='osm-ext:1342493843'?14.4:b.ref==='osm-ext:1342464432'?18:
+    const landmarkHeight=b.ref==='5937909WM8853N'?14.1:b.ref==='osm-ext:842244217'?13:b.ref==='osm-ext:1565322861'?10.9:b.ref==='osm-ext:500323602'?12.4:b.ref==='osm-ext:1342493843'?14.4:b.ref==='osm-ext:1342464432'?18:
       b.ref==='osm-ext:1565321291'?12.5:b.ref==='osm-ext:1565321292'?12.5:b.ref==='osm-ext:1565321293'?11.2:
       b.ref==='osm-ext:1565322860'?12.4:null;
     const height=landmarkHeight??surveyed?.height??(landmark==='church'?11.8:landmark==='market'?7.05:landmark==='parador'?3.25*Math.max(4,floors):
@@ -417,7 +420,7 @@ export function makeWorld(scene,data,elevation) {
       const base=levels[Math.floor(levels.length/2)];
       const foundation=levels[0]-.45;
       const b5Walls=['#e1d8c6','#d7c8b3','#c8c8bd','#d8c4ad'];
-      const landmarkWall=b.ref==='osm-ext:500323602'||b.ref==='osm-ext:1565322860'?'#9b7056':b.ref==='osm-ext:1342464432'?'#aa9474':
+      const landmarkWall=b.ref==='5937909WM8853N'?'#a16a4d':b.ref==='osm-ext:1565322861'?'#a57356':b.ref==='osm-ext:500323602'||b.ref==='osm-ext:1565322860'?'#9b7056':b.ref==='osm-ext:1342464432'?'#aa9474':
         b.ref==='osm-ext:1342493843'?'#d8d5cc':b.ref.startsWith('osm-ext:156532129')?'#c5b99f':null;
       const wall=landmarkWall?material(landmarkWall):surveyed?.wall?material(surveyed.wall):streetEntry?.style==='brick'?brick:streetEntry?material(streetEntry.wall):najerillaBuildings.has(b.ref)?material(b5Walls[index%b5Walls.length]):landmark==='parador'?brick:landmark==='church'?ashlar:
         landmark==='market'||index%6===0||floors>=6?brick:stucco[index%paint.length];
@@ -441,6 +444,58 @@ export function makeWorld(scene,data,elevation) {
   church(world,ashlar,grade);
   market(world,brick,grade);
   sanAndresArch(world,grade,furnitureCollisions,brick);
+  layer(atrium,paving,.028);
+  layer(rasillo,paving,.031);
+  const planillo=data.areas.find(area=>area.id==='osm-ext:28406090');
+  if(planillo){
+    const bounds=planillo.ring;
+    const seam=material('#cfc1a6');
+    // Clip the light paving bands to the square, using short surface strips.
+    for(let x=365;x<417;x+=4)for(let z=9;z<48;z+=.75){
+      const strip=[[x-.09,z],[x+.09,z],[x+.09,z+.751],[x-.09,z+.751]];
+      if(strip.every(([px,pz])=>inside(px,pz,bounds)))layer(strip,seam,.034);
+    }
+    for(let z=12;z<46;z+=4)for(let x=365;x<417;x+=.75){
+      const strip=[[x,z-.09],[x+.751,z-.09],[x+.751,z+.09],[x,z+.09]];
+      if(strip.every(([px,pz])=>inside(px,pz,bounds)))layer(strip,seam,.036);
+    }
+    // Only the raised outer side receives a railing, leaving both ends open.
+    const edge=[bounds[4],bounds[5]];
+    const [a,b]=edge,length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const sections=Math.floor(length/1.35);
+    const at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+    for(let i=2;i<sections-2;i++){
+      const p=at(i/sections),q=at((i+1)/sections);
+      const f=facade(world,p,q,(grade(...p)+grade(...q))/2);
+      const span=length/sections;
+      const tilt=Math.atan2(grade(...q)-grade(...p),span);
+      block(f,0,.05,0,span,.34,.31,'#a6967d').rotation.z=tilt;
+      for(const y of [.29,.95])block(f,0,y,0,span,.044,.045,'#41403a').rotation.z=tilt;
+      for(let j=0;j<7;j++){
+        const x=span*(j/7-.5);
+        block(f,x,.62+x*Math.tan(tilt),0,.031,.66,.036,'#41403a');
+        furnitureCollisions.push([...at((i+j/7)/sections),.16]);
+      }
+    }
+    for(const [x,z] of [[378.6,34.4],[393.5,23.3]]){
+      if(!inside(x,z,bounds)||blocks(x,z))continue;
+      const f=facade(world,[x-.78,z+.47],[x+.78,z-.47],grade(x,z));
+      for(const offset of [-.65,.65])block(f,offset,.28,0,.095,.56,.47,'#474840');
+      for(const offset of [-.15,0,.15])block(f,0,.49,offset,1.81,.065,.13,'#72543e');
+      block(f,0,.75,-.19,1.81,.25,.061,'#72543e');
+      furnitureCollisions.push([x-.59,z+.35,.33],[x,z,.34],[x+.59,z-.35,.33]);
+    }
+    for(const [x,z] of [[373.6,35.6],[382,35],[394,27.7]]){
+      if(!inside(x,z,bounds)||blocks(x,z))continue;
+      const y=grade(x,z);
+      block(world,x,y+1.35,z,.29,2.7,.28,'#706451');
+      for(const sign of [-1,1]){
+        const limb=block(world,x+sign*.25,y+2.67,z,.19,1.36,.19,'#706451');
+        limb.rotation.z=-sign*.48;
+      }
+      furnitureCollisions.push([x,z,.24]);
+    }
+  }
   addRecognizableLandmarks(world,data,grade,{block,material,arch,facade,stone,terrain});
   const furniture=[[-29,3],[-32,17],[-14,-8],[4,-15],[19,-13],[24,-3],[26,5],[19,8],[-11,13],[-18,16]];
   furniture.forEach(([x,z],i)=>{
@@ -478,7 +533,7 @@ export function makeWorld(scene,data,elevation) {
     for(let i=-2;i<=2;i++)block(g,0,.56,i*.082,1.9,.065,.069,'#805747');
     for(const offset of [-.78,-.39,0,.39,.78])furnitureCollisions.push([x+Math.cos(.42)*offset,z-Math.sin(.42)*offset,.33]);
   }
-  route=addRoute(world,data,roads,buildingAt,tools,glorieta,hall);
+  route=addRoute(world,data,roads,buildingAt,tools,glorieta,hall,inside);
   // Let the car explore all open terrain inside the mapped city bounds. Keep
   // solid buildings/props blocking, and treat the Cidacos as non-drivable.
   const [minX,maxX,minZ,maxZ]=data.bounds||[-327,69,-252,75];
