@@ -26,7 +26,10 @@ const views={
   palacioEpiscopal:{label:'Palacio Episcopal',at:[272,274],toward:[258,256]},
   mercadal:{label:'Paseo del Mercadal',at:[-163,-350],toward:[-88,-431]},
   miradorPlanillo:{label:'Mirador del Planillo',at:[388.7,34.2],toward:[401.6,55.8]},
-  bellavista:{label:'Calle Bellavista',at:[410.4,-73.2],toward:[401,-52]},
+  bellavista:{label:'Calle Bellavista',at:[410.4,-73.2],toward:[430,-33]},
+  mediavillaAlta:{label:'Mediavilla · tramo alto',at:[-229,-13],toward:[-209,48]},
+  mediavillaMedia:{label:'Mediavilla · tramo central',at:[-5,132],toward:[35,154]},
+  mediavillaPlaza:{label:'Mediavilla · junto al Palacio',at:[223,284],toward:[249,263]},
   parador:{label:'Parador · Paseo del Mercadal',at:[-38,-501],toward:[-34,-517]},
   valvaneraBebricio:{label:'Valvanera · por Bebricio',at:[-687,-484],toward:[-693,-490]},
   valvaneraGallarza:{label:'Valvanera · por General Gallarza',at:[-600,-574],toward:[-604,-579]},
@@ -65,7 +68,7 @@ function contactShadow(scene){
 
 async function initialise() {
   async function load(name, message){
-    const response=await fetch('./data/'+name+'.json?v=calahorra-patrimonio-1');
+    const response=await fetch('./data/'+name+'.json?v=calahorra-patrimonio-4');
     if(!response.ok)throw new Error(message);
     return response.json();
   }

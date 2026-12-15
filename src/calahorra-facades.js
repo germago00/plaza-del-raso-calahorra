@@ -37,6 +37,34 @@ function cladding(f,width,threshold,block){
 }
 
 export function frontage(f,width,height,index,threshold,onRoute,{block,arch},style){
+  if(style==='historic-garages'&&width>=4.5){
+    const trim=['#bca98e','#cbb8a4','#9b9e91'][index%3];
+    const bays=Math.max(2,Math.round(width/3.5)),step=width/bays;
+    cladding(f,width,threshold,block);
+    block(f,0,height-.14,.13,width,.23,.39,'#866c55');
+    for(let i=0;i<bays;i++){
+      const x=(i+.5)*step-width/2, bottom=threshold(x);
+      if(i%3===0){
+        const w=Math.min(step*.86,3.8), color=['#594639','#777c78','#695747'][index%3];
+        block(f,x,bottom+1.23,.12,w+.16,2.50,.22,trim);
+        block(f,x,bottom+1.22,.25,w,2.39,.082,color);
+        for(let l=1;l<10;l++)block(f,x+w*(l/10-.5),bottom+1.22,.302,.023,2.36,.018,'#4e4b42');
+        block(f,x,bottom+2.32,.32,w,.10,.10,trim);
+      }else if(i===1){
+        block(f,x,bottom+1.04,.15,.96,2.08,.22,trim);
+        block(f,x,bottom+1.04,.29,.80,2.05,.08,wood);
+      }else{
+        windowBox(f,x,bottom+1.45,.14,Math.min(1.46,step*.56),1.24,trim,block);
+        for(let j=-3;j<=3;j++)block(f,x+j*.15,bottom+1.45,.35,.024,1.22,.025,iron);
+      }
+      for(let y=4.18,floor=0;y<height-.9;y+=2.76,floor++){
+        const hasBalcony=(index+i+floor)%4!==0;
+        windowBox(f,x,y,.13,.98,hasBalcony?1.66:1.26,trim,block,hasBalcony?'glass':'shutter');
+        if(hasBalcony)balcony(f,x,y-.78,.66,Math.min(step*.72,1.55),block,trim);
+      }
+    }
+    return;
+  }
   if(style==='apartment')return apartment(f,width,height,threshold,block);
   if(style==='b5-najerilla')return b5Residential(f,width,height,index,threshold,block);
   if(style==='raso-white'||style==='raso-red')return plazaHouse(f,width,height,threshold,block,style);

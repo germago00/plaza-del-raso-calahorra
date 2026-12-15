@@ -286,7 +286,9 @@ export function makeWorld(scene,data,elevation) {
       s.kind==='living_street'?4.5:s.kind==='service'?3.5:['pedestrian','footway','path','cycleway'].includes(s.kind)?2.7:4.2):
     s.kind==='tertiary'?7:s.kind==='pedestrian'?3.5:5.4}));
   const hallBuilding=data.buildings.find(b=>b.ref===HALL_REF);
-  const allPolygons=data.buildings.flatMap(b=>b.polygons.map(rings=>({rings,hall:b===hallBuilding})));
+  // The undivided lower footprint has no surveyed roof elevations.
+  const buildings=data.buildings.filter(b=>b.ref!=='osm-ext:95687042');
+  const allPolygons=buildings.flatMap(b=>b.polygons.map(rings=>({rings,hall:b===hallBuilding})));
   const tiles=new Map(), tileSize=20;
   for(const polygon of allPolygons){
     const ring=polygon.rings[0];
@@ -319,7 +321,7 @@ export function makeWorld(scene,data,elevation) {
     propAt(route.props,x,z)))||false;
   const pedestrianAreas=(data.areas||[]).filter(area=>area.kind==='pedestrian'&&area.ring?.length>=4);
   const rasillo=[[222.55,125.13],[247.33,142.91],[253.3,134.58],[227.9,113.78],[220.2,110.3],[212.3,119.7]];
-  const atrium=[[238,303],[252,320],[286.5,304],[295.66,295.26],[278.29,267.81],[261,266]];
+  const atrium=[[213,273],[225,288],[238,287],[251,299],[260,314],[286.5,304],[295.66,295.26],[278.29,267.81],[263,256],[255.52,271.23],[220.34,262.51]];
   const walkable=(x,z)=>inside(x,z,rasillo)||inside(x,z,atrium)||hall.walkable(x,z)||glorieta.walkable(x,z)||inside(x,z,plaza)||inside(x,z,data.route.mercadal)||pedestrianAreas.some(area=>inside(x,z,area.ring))||roads.some(s=>near(s,x,z,surfacedIds.has(s.id)?5.6:s.id.startsWith('osm-ext:')?Math.max(1.7,s.width*.55):2.4))||(x<-27&&x>-43&&z>7&&z<32);
   terrain.base(world,'#8e8272',data.bounds);
   const drivable=stone('#696966','#676762',1,1,1.3);
@@ -328,6 +330,8 @@ export function makeWorld(scene,data,elevation) {
   const priorityStreets=new Set(['rio cardenas','rio jubera','rio leza','rio linares','rio manzanares','rio najerilla','rio piqueras','rio portilla','rio urbion']);
   const streetKey=name=>String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/^calle\s+/,'').trim();
   const planilloRoads=roads.filter(s=>['san andres','planillos','bellavista','mayor','santiago','cuesta del postigo'].some(name=>streetKey(s.name).includes(name)));
+  const mediavilla=roads.find(s=>s.id==='osm-ext:25561154:2');
+  const bellavista=roads.find(s=>s.id==='osm-ext:151341378:1');
   const najerillaRoad=roads.find(s=>streetKey(s.name)==='rio najerilla');
   const najerillaBuildings=new Set();
   if(najerillaRoad)for(const b of data.buildings){
@@ -347,8 +351,54 @@ export function makeWorld(scene,data,elevation) {
     const half=s.width/2;
     const point=(p,offset,end)=>[p[0]+(dx*end-dz*offset)/length,p[1]+(dz*end+dx*offset)/length];
     if(surfacedIds.has(s.id))continue;
-    const surface=priorityStreets.has(streetKey(s.name))?pedestrianPaving:drivable;
+    const riverside=s===mediavilla;
+    const overlook=s===bellavista;
+    const surface=overlook||priorityStreets.has(streetKey(s.name))?pedestrianPaving:drivable;
     layer([point(a,-half,-.26),point(b,-half,.26),point(b,half,.26),point(a,half,-.26)],surface,-.045);
+    if(riverside||overlook){
+      const slab=material('#b5ac9e'), curb=material('#bfb5a4'), paint=material('#d9d4c7');
+      const band=(lo,hi,mat,offset,start=0,end=length)=>layer([
+        point(a,lo,start),point(a,lo,end),point(a,hi,end),point(a,hi,start),
+      ],mat,offset);
+      for(const side of [-1,1]){
+        const end=(half+(riverside?1.7:1.28))*side;
+        const edge=half*side;
+        band(Math.min(edge,end),Math.max(edge,end),slab,.035);
+        band(edge-.075,edge+.075,curb,.057);
+      }
+      if(riverside&&length>1)band(-.055,.055,paint,.011,.10,length-.10);
+      if(overlook)for(let u=3;u<length-1;u+=6.2)band(-half,half,slab,.017,u,u+.16);
+      // The Cidacos side is south of the lower stretch. Bellavista overlooks to the east.
+      const railSide=riverside&&a[0]>108&&b[0]<231?1:overlook&&a[1]>-98?-1:0;
+      if(railSide){
+        const edge=(half+(riverside?1.65:1.24))*railSide;
+        const sections=Math.max(1,Math.ceil(length/2.5));
+        for(let j=0;j<sections;j++){
+          const start=length*j/sections,end=length*(j+1)/sections;
+          const p=point(a,edge,start),q=point(a,edge,end);
+          if(buildingAt(...p)||buildingAt(...q))continue;
+          const yp=grade(...p),yq=grade(...q),span=end-start;
+          const f=facade(world,p,q,(yp+yq)/2);
+          const tilt=Math.atan2(yq-yp,span);
+          for(const y of [.23,1.00])block(f,0,y,0,span,.054,.054,'#666960').rotation.z=tilt;
+          for(let offset=.09;offset<span;offset+=.20){
+            block(f,offset-span/2,.61+(offset-span/2)*Math.tan(tilt),0,.027,.79,.038,'#666960');
+            furnitureCollisions.push([...point(a,edge,start+offset),.15]);
+          }
+        }
+      }
+      for(let u=8;u<length-3;u+=24){
+        const [x,z]=point(a,(half+1.12)*(riverside?1:-1),u);
+        if(buildingAt(x,z))continue;
+        const y=grade(x,z),g=new T.Group();
+        g.position.set(x,y,z);g.rotation.y=Math.atan2(dx,dz);world.add(g);
+        block(g,0,2.1,0,.108,4.2,.108,'#60665a');
+        block(g,.49,3.98,0,1.04,.063,.078,'#60665a').rotation.z=-.16;
+        const lamp=new T.Mesh(new T.CylinderGeometry(.11,.26,.23,10),material('#657065'));
+        lamp.position.set(.99,3.76,0);g.add(lamp);
+        furnitureCollisions.push([x,z,.14]);
+      }
+    }
     if(s.kind==='steps'){
       const count=Math.max(2,Math.ceil(length/.48)),angle=Math.atan2(dx,dz);
       for(let j=0;j<count;j++){
@@ -403,13 +453,13 @@ export function makeWorld(scene,data,elevation) {
   const stucco=paint.map(color=>stone(color,color,3,3,4.4));
   const coarseChunks=new Map(),loadedChunks=new Map(),chunkSize=220;
   const fineBounds=[-900,180,-680,180];
-  data.buildings.forEach((b,index)=>{
+  buildings.forEach((b,index)=>{
     if(b===hallBuilding)return;
     const landmark=b.landmark|| (b.ref==='5840028WM8854S'?'church':b.ref==='5539343WM8853N'?'market':'');
     const surveyed=historicFronts[b.ref];
     const streetEntry=martiresBuildings[b.ref];
     const floors=b.floors||3+(index%4===0?1:index%7===0?-1:0);
-    const landmarkHeight=b.ref==='osm-ext:95687042'?1.15:b.ref==='5937909WM8853N'?14.1:b.ref==='osm-ext:842244217'?13:b.ref==='osm-ext:1565322861'?10.9:b.ref==='osm-ext:500323602'?12.4:b.ref==='osm-ext:1342493843'?14.4:b.ref==='osm-ext:1342464432'?18:
+    const landmarkHeight=b.ref==='5937909WM8853N'?14.1:b.ref==='osm-ext:842244217'?13:b.ref==='osm-ext:1565322861'?10.9:b.ref==='osm-ext:500323602'?12.4:b.ref==='osm-ext:1342493843'?14.4:b.ref==='osm-ext:1342464432'?18:
       b.ref==='osm-ext:1565321291'?12.5:b.ref==='osm-ext:1565321292'?12.5:b.ref==='osm-ext:1565321293'?11.2:
       b.ref==='osm-ext:1565322860'?12.4:null;
     const height=landmarkHeight??surveyed?.height??(landmark==='church'?11.8:landmark==='market'?7.05:landmark==='parador'?3.25*Math.max(4,floors):
@@ -420,7 +470,7 @@ export function makeWorld(scene,data,elevation) {
       const base=b.ref==='osm-ext:842244217'?levels.at(-1):levels[Math.floor(levels.length/2)];
       const foundation=levels[0]-.45;
       const b5Walls=['#e1d8c6','#d7c8b3','#c8c8bd','#d8c4ad'];
-      const landmarkWall=b.ref==='osm-ext:95687042'?'#9c8b73':b.ref==='5937909WM8853N'?brick:b.ref==='osm-ext:1565322861'?'#a57356':b.ref==='osm-ext:500323602'||b.ref==='osm-ext:1565322860'?'#9b7056':b.ref==='osm-ext:1342464432'?'#aa9474':
+      const landmarkWall=b.ref==='5937909WM8853N'?brick:b.ref==='osm-ext:1565322861'?'#a57356':b.ref==='osm-ext:500323602'||b.ref==='osm-ext:1565322860'?'#9b7056':b.ref==='osm-ext:1342464432'?'#aa9474':
         b.ref==='osm-ext:1342493843'?'#d8d5cc':b.ref.startsWith('osm-ext:156532129')?'#c5b99f':null;
       const wall=landmarkWall?material(landmarkWall):surveyed?.wall?material(surveyed.wall):streetEntry?.style==='brick'?brick:streetEntry?material(streetEntry.wall):najerillaBuildings.has(b.ref)?material(b5Walls[index%b5Walls.length]):landmark==='parador'?brick:landmark==='church'?ashlar:
         landmark==='market'||index%6===0||floors>=6?brick:stucco[index%paint.length];
@@ -428,7 +478,8 @@ export function makeWorld(scene,data,elevation) {
       const planilloFront=centre[0]>=180&&centre[0]<=435&&centre[1]>=-40&&centre[1]<=135&&planilloRoads.some(s=>near(s,centre[0],centre[1],4.2));
       const heritageFront=[[235,135,105],[399,4,89],[295,273,104]].some(
         ([x,z,radius])=>Math.hypot(centre[0]-x,centre[1]-z)<radius);
-      const coarse=!heritageFront&&b.ref.startsWith('osm-ext:')&&!(centre[0]>=fineBounds[0]&&centre[0]<=fineBounds[1]&&centre[1]>=fineBounds[2]&&centre[1]<=fineBounds[3])&&!planilloFront;
+      const streetFront=[mediavilla,bellavista].some(s=>s&&near(s,...centre,11));
+      const coarse=!streetFront&&!heritageFront&&b.ref.startsWith('osm-ext:')&&!(centre[0]>=fineBounds[0]&&centre[0]<=fineBounds[1]&&centre[1]>=fineBounds[2]&&centre[1]<=fineBounds[3])&&!planilloFront;
       if(coarse){
         const key=Math.floor(centre[0]/chunkSize)+','+Math.floor(centre[1]/chunkSize);
         if(!coarseChunks.has(key))coarseChunks.set(key,[]);
@@ -436,8 +487,8 @@ export function makeWorld(scene,data,elevation) {
           roof:material(index%3?'#875942':'#9e674a'),y:foundation});
       }
       else polygon(world,rings,height+base-foundation,wall,index%3?'#875942':'#9e674a',foundation);
-      const style=b.ref==='5840001WM8854S'?'raso-red':b.ref==='5640917WM8854S'?'raso-white':floors>=6?'apartment':null;
-      if(b.ref!=='osm-ext:95687042'&&!coarse&&(!landmark||landmark==='parador')&&!surveyed&&!landmarkBuildingRefs.has(b.ref))homes(world,joinFrontEdges(ring),height,index,walkable,buildingAt,base,grade,routeDistance,style,streetEntry,b.ref,najerillaBuildings.has(b.ref)?najerillaRoad:null);
+      const style=b.ref==='5840001WM8854S'?'raso-red':b.ref==='5640917WM8854S'?'raso-white':floors>=6?'apartment':streetFront?'historic-garages':null;
+      if(!coarse&&(!landmark||landmark==='parador')&&!surveyed&&!landmarkBuildingRefs.has(b.ref))homes(world,joinFrontEdges(ring),height,index,walkable,buildingAt,base,grade,routeDistance,style,streetEntry,b.ref,najerillaBuildings.has(b.ref)?najerillaRoad:null);
     }
   });
   const tools={block,stone,material,facade,arch,shape,terrain,grade};
@@ -447,6 +498,19 @@ export function makeWorld(scene,data,elevation) {
   market(world,brick,grade);
   sanAndresArch(world,grade,furnitureCollisions,brick);
   layer(atrium,paving,.028);
+  if(mediavilla){
+    const crossings=[[-234.79,-54.05],[-104.55,87.12],[14.15,142.97],[201.28,265.88]];
+    for(const [x,z] of crossings){
+      const closest=mediavilla.points.slice(1).map((b,i)=>({a:mediavilla.points[i],b}))
+        .sort((p,q)=>dist(x,z,p.a,p.b)-dist(x,z,q.a,q.b))[0];
+      const dx=closest.b[0]-closest.a[0],dz=closest.b[1]-closest.a[1],length=Math.hypot(dx,dz);
+      if(length<.1)continue;
+      const at=(u,v)=>[x+(dx*u-dz*v)/length,z+(dz*u+dx*v)/length];
+      for(let v=-2.52;v<=2.53;v+=.63)layer([
+        at(-1.48,v-.16),at(1.48,v-.16),at(1.48,v+.16),at(-1.48,v+.16),
+      ],material('#e0d9ca'),.022);
+    }
+  }
   const palaceGarden=[[218,265.8],[253,274.4],[251.2,281.6],[246.4,283.1],[216,272]];
   layer(palaceGarden,greenSurface,.042);
   const palmLeaf=new T.BufferGeometry();
@@ -476,6 +540,7 @@ export function makeWorld(scene,data,elevation) {
   const planillo=data.areas.find(area=>area.id==='osm-ext:28406090');
   if(planillo){
     const bounds=planillo.ring;
+    layer(bounds,paving,.023);
     const seam=material('#cfc1a6');
     // Clip the light paving bands to the square, using short surface strips.
     for(let x=365;x<417;x+=4)for(let z=9;z<48;z+=.75){
@@ -511,6 +576,12 @@ export function makeWorld(scene,data,elevation) {
     block(shelter,0,1.28,-.16,3.06,2.14,.033,glass);
     for(const x of [-1.52,1.52])block(shelter,x,1.18,-.16,.085,2.36,.09,'#46564e');
     for(const x of [397.3,398.1,398.9,399.7])furnitureCollisions.push([x,27.7-(x-397)*.61,.39]);
+    for(const [x,z] of [[402.7,27.5],[395.6,30.9],[388.6,34.8]]){
+      const y=grade(x,z);
+      block(world,x,y+.51,z,.46,.91,.46,'#b3a78e');
+      block(world,x,y+1.00,z,.56,.14,.56,'#c4b8a1');
+      furnitureCollisions.push([x,z,.27]);
+    }
     for(const [x,z] of [[378.6,34.4],[393.5,23.3]]){
       if(!inside(x,z,bounds)||blocks(x,z))continue;
       const f=facade(world,[x-.78,z+.47],[x+.78,z-.47],grade(x,z));
@@ -523,6 +594,11 @@ export function makeWorld(scene,data,elevation) {
       if(!inside(x,z,bounds)||blocks(x,z))continue;
       const y=grade(x,z);
       block(world,x,y+1.35,z,.29,2.7,.28,'#706451');
+      for(const side of [-1,1]){
+        const length=3.55,pole=block(world,x+side*.36,y+length*.48,z+.53,.061,length,.061,'#41483f');
+        pole.rotation.z=-side*.16;
+        block(world,x+side*.65,y+3.45,z+.53,.19,.27,.20,'#bdb9a0');
+      }
       for(const sign of [-1,1]){
         const limb=block(world,x+sign*.25,y+2.67,z,.19,1.36,.19,'#706451');
         limb.rotation.z=-sign*.48;
