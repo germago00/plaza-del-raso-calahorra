@@ -25,6 +25,7 @@ const views={
   catedral:{label:'Catedral de Santa María',at:[265.5,303],toward:[289,286.8]},
   palacioEpiscopal:{label:'Palacio Episcopal',at:[272,274],toward:[258,256]},
   mercadal:{label:'Paseo del Mercadal',at:[-163,-350],toward:[-88,-431]},
+  miradorPlanillo:{label:'Mirador del Planillo',at:[388.7,34.2],toward:[401.6,55.8]},
   bellavista:{label:'Calle Bellavista',at:[410.4,-73.2],toward:[401,-52]},
   parador:{label:'Parador · Paseo del Mercadal',at:[-38,-501],toward:[-34,-517]},
   valvaneraBebricio:{label:'Valvanera · por Bebricio',at:[-687,-484],toward:[-693,-490]},

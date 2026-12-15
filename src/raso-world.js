@@ -409,7 +409,7 @@ export function makeWorld(scene,data,elevation) {
     const surveyed=historicFronts[b.ref];
     const streetEntry=martiresBuildings[b.ref];
     const floors=b.floors||3+(index%4===0?1:index%7===0?-1:0);
-    const landmarkHeight=b.ref==='5937909WM8853N'?14.1:b.ref==='osm-ext:842244217'?13:b.ref==='osm-ext:1565322861'?10.9:b.ref==='osm-ext:500323602'?12.4:b.ref==='osm-ext:1342493843'?14.4:b.ref==='osm-ext:1342464432'?18:
+    const landmarkHeight=b.ref==='osm-ext:95687042'?1.15:b.ref==='5937909WM8853N'?14.1:b.ref==='osm-ext:842244217'?13:b.ref==='osm-ext:1565322861'?10.9:b.ref==='osm-ext:500323602'?12.4:b.ref==='osm-ext:1342493843'?14.4:b.ref==='osm-ext:1342464432'?18:
       b.ref==='osm-ext:1565321291'?12.5:b.ref==='osm-ext:1565321292'?12.5:b.ref==='osm-ext:1565321293'?11.2:
       b.ref==='osm-ext:1565322860'?12.4:null;
     const height=landmarkHeight??surveyed?.height??(landmark==='church'?11.8:landmark==='market'?7.05:landmark==='parador'?3.25*Math.max(4,floors):
@@ -420,7 +420,7 @@ export function makeWorld(scene,data,elevation) {
       const base=b.ref==='osm-ext:842244217'?levels.at(-1):levels[Math.floor(levels.length/2)];
       const foundation=levels[0]-.45;
       const b5Walls=['#e1d8c6','#d7c8b3','#c8c8bd','#d8c4ad'];
-      const landmarkWall=b.ref==='5937909WM8853N'?brick:b.ref==='osm-ext:1565322861'?'#a57356':b.ref==='osm-ext:500323602'||b.ref==='osm-ext:1565322860'?'#9b7056':b.ref==='osm-ext:1342464432'?'#aa9474':
+      const landmarkWall=b.ref==='osm-ext:95687042'?'#9c8b73':b.ref==='5937909WM8853N'?brick:b.ref==='osm-ext:1565322861'?'#a57356':b.ref==='osm-ext:500323602'||b.ref==='osm-ext:1565322860'?'#9b7056':b.ref==='osm-ext:1342464432'?'#aa9474':
         b.ref==='osm-ext:1342493843'?'#d8d5cc':b.ref.startsWith('osm-ext:156532129')?'#c5b99f':null;
       const wall=landmarkWall?material(landmarkWall):surveyed?.wall?material(surveyed.wall):streetEntry?.style==='brick'?brick:streetEntry?material(streetEntry.wall):najerillaBuildings.has(b.ref)?material(b5Walls[index%b5Walls.length]):landmark==='parador'?brick:landmark==='church'?ashlar:
         landmark==='market'||index%6===0||floors>=6?brick:stucco[index%paint.length];
@@ -437,7 +437,7 @@ export function makeWorld(scene,data,elevation) {
       }
       else polygon(world,rings,height+base-foundation,wall,index%3?'#875942':'#9e674a',foundation);
       const style=b.ref==='5840001WM8854S'?'raso-red':b.ref==='5640917WM8854S'?'raso-white':floors>=6?'apartment':null;
-      if(!coarse&&(!landmark||landmark==='parador')&&!surveyed&&!landmarkBuildingRefs.has(b.ref))homes(world,joinFrontEdges(ring),height,index,walkable,buildingAt,base,grade,routeDistance,style,streetEntry,b.ref,najerillaBuildings.has(b.ref)?najerillaRoad:null);
+      if(b.ref!=='osm-ext:95687042'&&!coarse&&(!landmark||landmark==='parador')&&!surveyed&&!landmarkBuildingRefs.has(b.ref))homes(world,joinFrontEdges(ring),height,index,walkable,buildingAt,base,grade,routeDistance,style,streetEntry,b.ref,najerillaBuildings.has(b.ref)?najerillaRoad:null);
     }
   });
   const tools={block,stone,material,facade,arch,shape,terrain,grade};
@@ -447,6 +447,31 @@ export function makeWorld(scene,data,elevation) {
   market(world,brick,grade);
   sanAndresArch(world,grade,furnitureCollisions,brick);
   layer(atrium,paving,.028);
+  const palaceGarden=[[218,265.8],[253,274.4],[251.2,281.6],[246.4,283.1],[216,272]];
+  layer(palaceGarden,greenSurface,.042);
+  const palmLeaf=new T.BufferGeometry();
+  palmLeaf.setAttribute('position',new T.Float32BufferAttribute([
+    0,0,0, .35,.34,1.30, 0,.59,1.45,
+    0,0,0, 0,.59,1.45, -.35,.34,1.30,
+    -.35,.34,1.30, 0,.59,1.45, 0,-.43,3.10,
+    0,.59,1.45, .35,.34,1.30, 0,-.43,3.10,
+  ],3));
+  palmLeaf.computeVertexNormals();
+  const leafMat=new T.MeshStandardMaterial({color:'#657447',side:T.DoubleSide});
+  for(const [x,z,height] of [[221.8,269.8,11],[233,272.6,10.2],[245,276.6,8.9]]){
+    const y=grade(x,z);
+    for(let i=0;i<14;i++){
+      const radius=.49-i*.014;
+      block(world,x,y+height*(i+.50)/14,z,radius,height/14+.012,radius,i%2?'#8f8067':'#9a8b72',i*.43);
+    }
+    for(let i=0;i<12;i++){
+      const leaf=new T.Mesh(palmLeaf,leafMat);
+      leaf.position.set(x,y+height,z);leaf.rotation.y=i*Math.PI/6;
+      leaf.scale.setScalar(i%2?.83:1);
+      world.add(leaf);
+    }
+    furnitureCollisions.push([x,z,.34]);
+  }
   layer(rasillo,paving,.031);
   const planillo=data.areas.find(area=>area.id==='osm-ext:28406090');
   if(planillo){
@@ -479,6 +504,13 @@ export function makeWorld(scene,data,elevation) {
         furnitureCollisions.push([...at((i+j/7)/sections),.16]);
       }
     }
+    // Glass shelter set back from the rail so the viewing edge stays accessible.
+    const shelter=facade(world,[397,27.7],[399.8,26],grade(398.4,26.85));
+    const glass=new T.MeshStandardMaterial({color:'#b8ccc2',transparent:true,opacity:.31,depthWrite:false});
+    block(shelter,0,2.38,.35,3.36,.10,1.14,'#45554d');
+    block(shelter,0,1.28,-.16,3.06,2.14,.033,glass);
+    for(const x of [-1.52,1.52])block(shelter,x,1.18,-.16,.085,2.36,.09,'#46564e');
+    for(const x of [397.3,398.1,398.9,399.7])furnitureCollisions.push([x,27.7-(x-397)*.61,.39]);
     for(const [x,z] of [[378.6,34.4],[393.5,23.3]]){
       if(!inside(x,z,bounds)||blocks(x,z))continue;
       const f=facade(world,[x-.78,z+.47],[x+.78,z-.47],grade(x,z));

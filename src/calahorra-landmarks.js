@@ -304,8 +304,32 @@ function cathedral(world,data,grade,tools){
   const clock=new T.Mesh(new T.CircleGeometry(1.05,32),new T.MeshStandardMaterial({color:'#eee4ce',roughness:.9}));clock.position.set(towerX,18,2.96);front.add(clock);
   for(let i=0;i<12;i++){const a=i*Math.PI/6;put(front,towerX+Math.cos(a)*.78,18+Math.sin(a)*.78,3.04,.1,.1,.08,'#413a30',tools);}
   put(front,towerX,32.9,-1.05,8.15,.42,8.25,'#9b7958',tools);
-  const spire=new T.Mesh(new T.ConeGeometry(5.1,10.5,8),tools.material('#795843'));spire.position.set(towerX,38.2,-1.05);front.add(spire);
-  for(let i=0;i<4;i++){const fin=new T.Mesh(new T.ConeGeometry(.38,2.1,5),tools.material('#b49a73'));fin.position.set(towerX+Math.cos(i*Math.PI/2)*4.2,33.9,-1.05+Math.sin(i*Math.PI/2)*4.2);front.add(fin);}
+  const lantern=new T.Mesh(new T.CylinderGeometry(2.35,2.7,3.8,8),stone);
+  lantern.position.set(towerX,34.9,-1.05);front.add(lantern);
+  const spire=new T.Mesh(new T.ConeGeometry(2.65,7,8),tools.material('#504e43'));
+  spire.position.set(towerX,40.3,-1.05);front.add(spire);
+  for(const dx of [-3.15,3.15])for(const dz of [-3.15,3.15]){
+    put(front,towerX+dx,33.66,-1.05+dz,1.35,1.4,1.35,stone,tools);
+    const finial=new T.Mesh(new T.ConeGeometry(.98,1.94,4),tools.material('#54514a'));
+    finial.rotation.y=Math.PI/4;finial.position.set(towerX+dx,35.28,-1.05+dz);front.add(finial);
+  }
+  put(front,towerX,44.08,-1.05,.075,1.57,.075,'#42443c',tools);
+  put(front,towerX,44.34,-1.05,.77,.075,.075,'#42443c',tools);
+  // Lower wings and the continuous stone balustrade frame the entrance.
+  for(const sign of [-1,1]){
+    const x=sign*14.25;
+    put(front,x,3.45,-.29,7.1,7.15,2.1,stone,tools);
+    put(front,x,7.05,.61,7.35,.24,.63,trim,tools);
+    put(front,x,7.92,.61,7.33,.16,.51,trim,tools);
+    for(let i=-6;i<=6;i++)put(front,x+i*.53,7.49,.62,.20,.75,.22,trim,tools);
+  }
+  for(const x of [-4.25,-3.45,3.45,4.25]){
+    const column=new T.Mesh(new T.CylinderGeometry(.24,.32,6.1,12),tools.material(trim));
+    column.position.set(x,3.38,.95);front.add(column);
+    put(front,x,.39,.95,.76,.62,.86,trim,tools);
+    put(front,x,6.49,.95,.75,.43,.84,trim,tools);
+  }
+  put(front,0,6.91,.73,10.4,.31,1.0,trim,tools);
   // Door of San Jerónimo on the north side, represented at its mapped wall position.
   const side=tools.facade(world,[330.41,230.7],[323.16,234.58],grade(326.78,232.64));
   tools.arch(side,0,.12,.12,5.4,7.3,'#c5aa83');tools.arch(side,0,.2,.22,4.15,6.25,'#483d32');
@@ -342,7 +366,7 @@ function palace(world,grade,tools){
   relief.position.set(0,6.88,.34);front.add(relief);
   for(const [a,b,count] of [
     [[241,239.74],[208.12,231.29],6],
-    [[194.33,254.6],[255.52,271.23],11],
+
   ]){
     const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,length=Math.hypot(a[0]-b[0],a[1]-b[1]);
     const wing=tools.facade(world,a,b,grade(x,z));
@@ -350,6 +374,33 @@ function palace(world,grade,tools){
     for(let i=0;i<count;i++){
       const offset=length*((i+.5)/count-.5);
       for(const y of [2.4,5.15,8.85,12.15])window(wing,offset,y,.22,1.34,1.65,tools,trim,glass);
+    }
+  }
+  // South elevation seen from Mediavilla: two glazed galleries and corner pavilion.
+  const gallery=tools.facade(world,[220.34,262.51],[255.52,271.23],grade(237.93,266.87));
+  const pink='#b9826a',masonry='#bc9c78',joinery='#41362d';
+  put(gallery,-3.7,5.75,-.10,28.7,12.1,.64,pink,tools);
+  put(gallery,14,6.97,.11,8.15,14.4,.82,masonry,tools);
+  for(const y of [.42,3.55,7.43,11.44])put(gallery,-3.7,y,.36,28.8,.22,.59,masonry,tools);
+  for(let i=0;i<7;i++){
+    const x=-16+i*4.08;
+    window(gallery,x,2.14,.33,1.08,1.62,tools,masonry,'#44483e');
+    put(gallery,x,5.76,.36,3.78,2.82,.18,glass,tools);
+    tools.arch(gallery,x,8.26,.43,3.83,2.88,masonry);
+    tools.arch(gallery,x,8.42,.53,3.53,2.62,glass);
+    for(const offset of [-1.17,-.58,0,.58,1.17]){
+      put(gallery,x+offset,5.76,.49,.065,2.87,.08,joinery,tools);
+      put(gallery,x+offset,9.43,.64,.065,1.91,.08,joinery,tools);
+    }
+    put(gallery,x,5.72,.49,3.78,.084,.085,joinery,tools);
+    put(gallery,x,9.53,.61,3.45,.086,.09,joinery,tools);
+    put(gallery,x-2.02,6.52,.47,.29,9.4,.32,masonry,tools);
+  }
+  for(const x of [12,16])for(const y of [2,5.4,8.8,12.3]){
+    window(gallery,x,y,.61,1.28,1.88,tools,trim,glass);
+    if(y===5.4||y===8.8){
+      put(gallery,x,y-1.0,.95,1.98,.20,.72,trim,tools);
+      put(gallery,x,y-.56,1.26,1.87,.61,.09,'#584838',tools);
     }
   }
 }
