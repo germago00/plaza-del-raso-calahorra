@@ -21,17 +21,24 @@ export function makeTerrain(grid) {
     const [minX,maxX,minZ,maxZ]=bounds||[-470,160,-408,147];
     const width=maxX-minX,depth=maxZ-minZ;
     const spacing=Math.max(9,Math.ceil(Math.max(width,depth)/550));
-    const geometry=new T.PlaneGeometry(width,depth,Math.ceil(width/spacing),Math.ceil(depth/spacing));
-    geometry.rotateX(-Math.PI/2);
-    geometry.translate((minX+maxX)/2,-.15,(minZ+maxZ)/2);
-    const positions=geometry.attributes.position;
-    for(let i=0;i<positions.count;i++){
-      positions.setY(i,positions.getY(i)+height(positions.getX(i),positions.getZ(i)));
+    const xSteps=Math.ceil(width/spacing),zSteps=Math.ceil(depth/spacing);
+    const dx=width/xSteps,dz=depth/zSteps,stepsPerTile=24;
+    const material=new T.MeshStandardMaterial({color,roughness:1});
+    for(let a=0;a<xSteps;a+=stepsPerTile)for(let b=0;b<zSteps;b+=stepsPerTile){
+      const nx=Math.min(stepsPerTile,xSteps-a),nz=Math.min(stepsPerTile,zSteps-b);
+      const cx=minX+(a+nx/2)*dx,cz=minZ+(b+nz/2)*dz;
+      const geometry=new T.PlaneGeometry(nx*dx,nz*dz,nx,nz);
+      geometry.rotateX(-Math.PI/2);
+      const positions=geometry.attributes.position;
+      for(let i=0;i<positions.count;i++){
+        positions.setY(i,height(cx+positions.getX(i),cz+positions.getZ(i))-.15);
+      }
+      geometry.computeVertexNormals();
+      const mesh=new T.Mesh(geometry,material);
+      mesh.position.set(cx,0,cz);
+      mesh.receiveShadow=true;
+      parent.add(mesh);
     }
-    geometry.computeVertexNormals();
-    const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:1}));
-    mesh.receiveShadow=true;
-    parent.add(mesh);
   }
   const layers=new Map();
   function surface(geometry,mat,offset=0,grade=height) {

@@ -5,7 +5,7 @@ const carFootprint=[[-.81,-1.63],[.81,-1.63],[-.81,0],[.81,0],[-.81,1.64],[.81,1
 
 export function createDriving({car,grade,canDrive,blocks=()=>false}){
   const {root,wheels}=car;
-  let driving=false,speed=0,turn=0;
+  let driving=false,speed=0,turn=0,alignGround=true;
   let ax=root.position.x,az=root.position.z,heading=root.rotation.y;
   function localPoint(x,z,h,u,v){
     const c=Math.cos(h),s=Math.sin(h);
@@ -20,6 +20,7 @@ export function createDriving({car,grade,canDrive,blocks=()=>false}){
   function start(){
     driving=true;
     speed=0;
+    alignGround=true;
     return heading;
   }
   function pause(){speed=0;}
@@ -40,7 +41,11 @@ export function createDriving({car,grade,canDrive,blocks=()=>false}){
     else speed=clamp(speed+push*acceleration*dt,-4.5,18);
     // Keep the car center on the driveable street/shoulder, but let its tyres
     // cross the curb. Solid buildings and props still test the full footprint.
-    const legal=(x,z,h)=>canDrive(x,z)&&carFootprint.every(([u,v])=>!blocks(...localPoint(x,z,h,u,v)));
+    const legal=(x,z,h)=>{
+      if(!canDrive(x,z))return false;
+      const c=Math.cos(h),s=Math.sin(h);
+      return carFootprint.every(([u,v])=>!blocks(x+c*u+s*v,z-s*u+c*v));
+    };
     // Break fast movement into short swept steps. This prevents the footprint
     // jumping across narrow road edges and removes the speed spikes at corners.
     const steps=Math.max(1,Math.ceil(Math.abs(speed*dt)/.24));
@@ -53,7 +58,7 @@ export function createDriving({car,grade,canDrive,blocks=()=>false}){
       const nx=ax+Math.sin((heading+nextYaw)*.5)*step;
       const nz=az+Math.cos((heading+nextYaw)*.5)*step;
       if(!legal(nx,nz,nextYaw)){
-        speed=damp(speed,0,10,subDt);
+        speed=0;
         break;
       }
       ax=nx;az=nz;heading=nextYaw;
@@ -61,8 +66,13 @@ export function createDriving({car,grade,canDrive,blocks=()=>false}){
     }
     const front=grade(...localPoint(ax,az,heading,0,1.11)),rear=grade(...localPoint(ax,az,heading,0,-1.12));
     const left=grade(...localPoint(ax,az,heading,-.72,0)),right=grade(...localPoint(ax,az,heading,.72,0));
-    root.position.set(ax,(front+rear+left+right)*.25+.023,az);
-    root.rotation.set(clamp(-Math.atan2(front-rear,2.23),-.16,.16),heading,clamp(Math.atan2(right-left,1.44),-.10,.10),'YXZ');
+    const height=(front+rear+left+right)*.25+.023;
+    const pitch=clamp(-Math.atan2(front-rear,2.23),-.16,.16);
+    const roll=clamp(Math.atan2(right-left,1.44),-.10,.10);
+    root.position.set(ax,alignGround?height:damp(root.position.y,height,18,dt),az);
+    root.rotation.set(alignGround?pitch:damp(root.rotation.x,pitch,12,dt),
+      heading,alignGround?roll:damp(root.rotation.z,roll,12,dt),'YXZ');
+    alignGround=false;
     const steeringLimit=1/(1+Math.abs(speed)*.085);
     for(const {steering,hub,front} of wheels){
       steering.rotation.y=front?turn*steeringLimit:0;

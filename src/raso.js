@@ -27,6 +27,8 @@ const views={
   mercadal:{label:'Paseo del Mercadal',at:[-163,-350],toward:[-88,-431]},
   miradorPlanillo:{label:'Mirador del Planillo',at:[388.7,34.2],toward:[401.6,55.8]},
   bellavista:{label:'Calle Bellavista',at:[410.4,-73.2],toward:[430,-33]},
+  mediavillaInicio:{label:'Mediavilla · acceso desde Quintiliano',at:[-295.7,-178.4],toward:[-290.33,-172.54]},
+  mediavillaBaja:{label:'Mediavilla · extremo sur',at:[264.9,350.1],toward:[252.14,329.43]},
   mediavillaAlta:{label:'Mediavilla · tramo alto',at:[-229,-13],toward:[-209,48]},
   mediavillaMedia:{label:'Mediavilla · tramo central',at:[-5,132],toward:[35,154]},
   mediavillaPlaza:{label:'Mediavilla · junto al Palacio',at:[223,284],toward:[249,263]},
@@ -97,7 +99,7 @@ async function initialise() {
     load('calahorra','No se pudo cargar el plano.'),
     loadElevation(),
   ]);
-  const renderer=new T.WebGLRenderer({canvas,antialias:!coarse,powerPreference:'high-performance'});
+  const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
   renderer.shadowMap.enabled=!coarse;
   renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.type=T.PCFShadowMap;
@@ -123,13 +125,18 @@ async function initialise() {
   const position=new T.Vector3(),focus=new T.Vector3(),desired=new T.Vector3();
   const keys=new Set(),stick=new T.Vector2();
   let yaw=0,tilt=.25,zoom=5.1,phase=0,started=false,drag=null,thumb=null,lastMap=0,snap=true,chosen=null;
-  let steerView=0,cachedHint='',lastShadow=0;
+  let steerView=0,cachedHint='',lastShadow=0,followDistance=5.1,followHeight=0;
 
+  let resolutionScale=1;
   function resize(){
     const width=canvas.clientWidth,height=canvas.clientHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio,coarse?1.15:1.55,Math.sqrt((coarse?700000:2300000)/(width*height))));
+    renderer.setPixelRatio(resolutionScale*Math.min(devicePixelRatio,coarse?1.15:1.55,Math.sqrt((coarse?700000:2300000)/(width*height))));
     renderer.setSize(width,height,false);
-    camera.aspect=width/height;camera.updateProjectionMatrix();
+    camera.aspect=width/height;
+    camera.far=resolutionScale>=.85?1350:resolutionScale>=.7?530:230;
+    scene.fog.near=camera.far>530?220:camera.far*.53;
+    scene.fog.far=Math.min(1050,camera.far*.95);
+    camera.updateProjectionMatrix();
   }
   function visit(view){
     if(car.driving())return;
@@ -141,10 +148,25 @@ async function initialise() {
   const startView=new URLSearchParams(location.search).get('vista');
   visit(views[startView]||views.ayuntamiento);resize();addEventListener('resize',resize);
 
+  const footClearance=[[0,0],[.18,0],[-.18,0],[0,.18],[0,-.18]];
   function pass(x,z){
     const [minX,maxX,minZ,maxZ]=mapData.bounds||[-326,78,-254,82];
     if(x < minX || x > maxX || z < minZ || z > maxZ || !world.walkable(x,z))return false;
-    return [[0,0],[.26,0],[-.26,0],[0,.26],[0,-.26]].every(([dx,dz])=>!world.blocks(x+dx,z+dz)&&!car.occupied(x+dx,z+dz));
+    return footClearance.every(([dx,dz])=>!world.blocks(x+dx,z+dz)&&!car.occupied(x+dx,z+dz));
+  }
+
+  function walk(dx,dz){
+    const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.14));
+    const sx=dx/steps,sz=dz/steps;
+    for(let i=0;i<steps;i++){
+      if(pass(position.x+sx,position.z+sz)){
+        position.x+=sx;
+        position.z+=sz;
+      }else{
+        if(pass(position.x+sx,position.z))position.x+=sx;
+        if(pass(position.x,position.z+sz))position.z+=sz;
+      }
+    }
   }
 
   function toggleCar(){
@@ -284,10 +306,12 @@ async function initialise() {
   pad.onlostpointercapture=()=>{thumb=null;stick.set(0,0);pad.firstElementChild.style.transform='';};
 
   const shadowAnchor=new T.Vector2(Infinity,Infinity);
-  let last=performance.now();
+  let last=performance.now(),frameAverage=1/60,lastScaleChange=last,lastStream=0;
   renderer.setAnimationLoop(time=>{
-    const dt=T.MathUtils.clamp((time-last)/1000,0,.045);last=time;
+    const elapsed=(time-last)/1000;last=time;
     if(document.hidden)return;
+    const dt=T.MathUtils.clamp(elapsed,0,.12);
+    if(elapsed>0&&elapsed<.7)frameAverage=T.MathUtils.damp(frameAverage,elapsed,2.5,dt);
     let speed=0;
     if(started&&!$('mapDialog').open&&!$('photosDialog').open){
       const f=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'))-stick.y;
@@ -303,8 +327,7 @@ async function initialise() {
         const move=(keys.has('ShiftLeft')||keys.has('ShiftRight')?5.55:2.35)*dt/Math.max(1,magnitude);
         const dx=(Math.sin(yaw)*f-Math.cos(yaw)*s)*move,dz=(Math.cos(yaw)*f+Math.sin(yaw)*s)*move;
         const x=position.x,z=position.z;
-        if(pass(x+dx,z))position.x+=dx;
-        if(pass(position.x,z+dz))position.z+=dz;
+        walk(dx,dz);
         const distance=Math.hypot(position.x-x,position.z-z);
         speed=distance/Math.max(dt,.001);
         if(distance>.001){
@@ -327,22 +350,28 @@ async function initialise() {
     }
     const following=car.driving();
     focus.set(position.x,position.y+(following?1.32:1.62),position.z);
+    const headingSin=Math.sin(yaw),headingCos=Math.cos(yaw);
     let distance=following?zoom+1.35:zoom;
-    for(let d=.55;d<=distance;d+=.3)if(world.blocks(position.x-Math.sin(yaw)*d,position.z-Math.cos(yaw)*d)){distance=Math.max(.4,d-.35);break;}
-    const cameraX=position.x-Math.sin(yaw)*distance,cameraZ=position.z-Math.cos(yaw)*distance;
-    desired.set(cameraX,Math.max(position.y+(following?1.95:1.61)+tilt*distance,world.grade(cameraX,cameraZ)+1.08),cameraZ);
-    if(snap||world.blocks(camera.position.x,camera.position.z)||Math.hypot(camera.position.x-position.x,camera.position.z-position.z)>distance+.65){
-      camera.position.copy(desired);snap=false;
-    }else{
-      camera.position.lerp(desired,1-Math.exp(-14*dt));
-      if(world.blocks(camera.position.x,camera.position.z))camera.position.copy(desired);
+    for(let d=.55;d<=distance;d+=.3){
+      if(world.cameraBlocks(position.x-headingSin*d,position.z-headingCos*d)){
+        distance=Math.max(.4,d-.35);
+        break;
+      }
     }
+    followDistance=snap?distance:Math.min(distance,T.MathUtils.damp(followDistance,distance,following?5.5:9,dt));
+    const cameraX=position.x-headingSin*followDistance,cameraZ=position.z-headingCos*followDistance;
+    const floor=world.grade(cameraX,cameraZ)+1.08;
+    const idealY=position.y+(following?1.95:1.61)+tilt*followDistance;
+    followHeight=snap?idealY:T.MathUtils.damp(followHeight,idealY,following?9:15,dt);
+    desired.set(cameraX,Math.max(followHeight,floor),cameraZ);
+    camera.position.copy(desired);
+    snap=false;
     const lookAhead=4.5;
     focus.x+=Math.sin(yaw)*lookAhead;
     focus.z+=Math.cos(yaw)*lookAhead;
     focus.y+=Math.min(.9,Math.max(-.9,world.grade(focus.x,focus.z)-position.y))+tilt*.82;
     camera.lookAt(focus);
-    const mapRefresh=following?420:260;
+    const mapRefresh=following?480:260;
     if(time-lastMap>mapRefresh){
       lastMap=time;$('place').textContent=world.streetAt(position.x,position.z)+' · '+(following?Math.round(Math.abs(car.speed())*3.6)+' km/h':Math.round(position.y+world.metresAboveSeaLevel)+' m');
       const hint=started&&(following||car.nearby(position))?(following?'Bajar del coche':'Conducir'):'';
@@ -351,14 +380,29 @@ async function initialise() {
     }
     const shadowDistance=Math.hypot(shadowAnchor.x-position.x,shadowAnchor.y-position.z);
     const refreshShadow=following?shadowDistance>42&&time-lastShadow>1200:shadowDistance>25;
-    if(!coarse&&refreshShadow){
+    if(renderer.shadowMap.enabled&&refreshShadow){
       lastShadow=time;
       shadowAnchor.set(position.x,position.z);
       sun.target.position.copy(position);
       sun.position.set(position.x-49,position.y+68,position.z-31);
       renderer.shadowMap.needsUpdate=true;
     }
-    world.streamBuildings(position.x,position.z);
+    if(started&&time-lastScaleChange>(frameAverage>.045?550:1800)){
+      const scale=frameAverage>.045?.55:frameAverage>.027?Math.max(.55,resolutionScale-.15):
+        frameAverage<.018?Math.min(1,resolutionScale+.15):resolutionScale;
+      if(scale!==resolutionScale){
+        resolutionScale=scale;
+        lastScaleChange=time;
+        renderer.shadowMap.enabled=!coarse&&scale>.72;
+        renderer.shadowMap.needsUpdate=renderer.shadowMap.enabled;
+        resize();
+      }
+    }
+    const streamDelay=frameAverage>.045?550:following?(frameAverage>.024?340:120):80;
+    if(time-lastStream>=streamDelay){
+      lastStream=time;
+      world.streamBuildings(position.x,position.z);
+    }
     world.animate(time/1000,position);
     renderer.render(scene,camera);
   });
